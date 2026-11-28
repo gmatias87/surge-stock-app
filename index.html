@@ -2,40 +2,743 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Stock Surge</title>
 <meta name="theme-color" content="#2b2420">
 <meta name="robots" content="noindex">
+<title>Stock Surge</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <style>
-  html, body { margin: 0; height: 100%; background: #f4f0ea; color: #2b2420;
-    font-family: Roboto, "Helvetica Neue", Arial, sans-serif; }
-  main { min-height: 100%; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; text-align: center; padding: 24px; box-sizing: border-box; }
-  img { width: 112px; height: 112px; border-radius: 24px; }
-  p { font-size: 17px; margin: 18px 0; }
-  a { display: block; width: 100%; max-width: 360px; box-sizing: border-box; padding: 18px 16px;
-    border-radius: 14px; background: #b8532a; color: #fff; text-decoration: none;
-    font-size: 20px; font-weight: 700; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 18px; line-height: 1.35;
+    background: #f4f0ea; color: #2b2420;
+  }
+  .barra {
+    background: #2b2420; color: #f4f0ea;
+    padding: 14px 18px; font-size: 20px; font-weight: 700; letter-spacing: .3px;
+  }
+  .barra small { display: block; font-weight: 400; font-size: 14px; opacity: .75; }
+  .vista { display: none; padding: 18px; max-width: 560px; margin: 0 auto; }
+  .vista.activa { display: block; }
+  h2 { font-size: 20px; margin: 22px 0 8px; }
+  p { margin: 8px 0; }
+  .suave { color: #7a6e66; font-size: 16px; }
+
+  button { font: inherit; border: 0; border-radius: 14px; cursor: pointer; }
+  button:disabled { opacity: .5; }
+  .btn {
+    display: block; width: 100%; padding: 20px 16px;
+    font-size: 21px; font-weight: 700;
+    background: #b8532a; color: #fff;
+  }
+  .btn.grande { padding: 34px 16px; font-size: 24px; }
+  .btn.sec { background: #fff; color: #2b2420; border: 2px solid #cfc5ba; font-weight: 600; }
+  .btn.verde { background: #2e7d4f; }
+  .btn.oscuro { background: #2b2420; }
+  #compra-foto { width: 100%; max-height: 30vh; object-fit: contain; background: #2b2420; border-radius: 14px; margin-top: 8px; display: block; }
+  #compra-importe, #b-compra-foto { margin-top: 8px; }
+  .aclaracion .motivo { margin-top: 8px; }
+  .btn + .btn { margin-top: 12px; }
+
+  input, select, textarea {
+    font: inherit; width: 100%; padding: 14px 12px;
+    border: 2px solid #cfc5ba; border-radius: 12px; background: #fff; color: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: #b8532a; }
+  #pin { font-size: 34px; text-align: center; letter-spacing: 10px; -webkit-text-security: disc; }
+
+  .msg { margin: 12px 0; padding: 12px 14px; border-radius: 12px; font-size: 17px; display: none; }
+  .msg.error { display: block; background: #fbe3dc; color: #8f2a10; }
+  .msg.info { display: block; background: #e8e1d8; color: #2b2420; }
+
+  #foto { width: 100%; max-height: 46vh; object-fit: contain; background: #2b2420; border-radius: 14px; display: block; }
+
+  .aclaracion { background: #fff; border-radius: 14px; padding: 12px; margin-bottom: 10px; border: 2px solid #e2d9ce; }
+  .aclaracion .fila { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .aclaracion .peso { flex: 1 1 auto; min-width: 0; font-size: 22px; }
+  .unidad { display: flex; flex: 0 0 auto; border: 2px solid #cfc5ba; border-radius: 12px; overflow: hidden; }
+  .unidad button { border-radius: 0; background: #fff; padding: 14px 16px; font-weight: 700; color: #7a6e66; }
+  .unidad button.on { background: #2b2420; color: #fff; }
+  .quitar { flex: 0 0 auto; background: none; color: #8f2a10; font-size: 26px; padding: 6px 10px; }
+  .equiv { font-size: 15px; color: #7a6e66; margin-top: 6px; min-height: 20px; }
+  .equiv.mal { color: #8f2a10; font-weight: 600; }
+
+  .carga { background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; font-size: 16px; }
+  .carga b { font-size: 18px; }
+  .tilde { font-size: 72px; text-align: center; color: #2e7d4f; margin: 20px 0 0; }
+  .centro { text-align: center; }
+  .oculto { display: none !important; }
 </style>
 </head>
 <body>
-<!--
-  Página instalable de la app de carga de stock de Surge. La app vive en Google Apps Script.
-  Antes la mostraba dentro de un marco (iframe), pero en celulares con varias cuentas de Google
-  o con cookies de terceros bloqueadas la app no cargaba (en incógnito sí). Ahora salta directo
-  a la app; el ícono y el nombre "Stock Surge" se mantienen.
--->
-<main>
-  <img src="icon-192.png" alt="">
-  <p>Abriendo la app de stock…</p>
-  <a id="abrir" href="https://script.google.com/macros/s/AKfycbzkwvpY3i4M0tNuI0MKOp3M6XHKh1kEuW3S6skouOnQwf_yeaylRROAGgF8H8vwVKJb_A/exec">Abrir la app</a>
-</main>
+
+<div class="barra">Surge · Carga de stock<small id="sub">Villa Belgrano</small></div>
+
+<!-- PIN -->
+<div id="v-pin" class="vista">
+  <h2>PIN del local</h2>
+  <input id="pin" type="tel" inputmode="numeric" maxlength="8" autocomplete="off">
+  <div id="pin-msg" class="msg"></div>
+  <p><button id="pin-ok" class="btn">Entrar</button></p>
+</div>
+
+<!-- Inicio -->
+<div id="v-inicio" class="vista">
+  <p><button id="b-remito" class="btn grande">📷 Remito de verdulería</button></p>
+  <p class="suave centro">Sacale una foto al remito apenas llega el pedido.</p>
+  <div id="aviso-remito" class="oculto">
+    <p id="aviso-remito-texto"></p>
+    <button id="b-aviso-si" class="btn">Sí, es otro pedido</button>
+    <button id="b-aviso-no" class="btn sec">No, ya estaba subido</button>
+  </div>
+  <p><button id="b-merma" class="btn grande oscuro">🗑 Reportar merma</button></p>
+  <p class="suave centro">Algo que se tiró, se rompió o venció.</p>
+  <p><button id="b-compra" class="btn grande sec">🛒 Compra rápida</button></p>
+  <p class="suave centro">Fruta o verdura que se salió a comprar cerca, sin remito.</p>
+  <div id="inicio-msg" class="msg"></div>
+  <h2>Cargado hoy</h2>
+  <div id="cargas"></div>
+</div>
+
+<!-- Remito -->
+<div id="v-remito" class="vista">
+  <img id="foto" alt="Foto del remito">
+  <p class="suave centro">¿Se lee bien todo el remito?</p>
+  <button id="b-repetir" class="btn sec">Sacar de nuevo</button>
+
+  <h2>Pesos reales <span class="suave">(opcional)</span></h2>
+  <p class="suave">Si algo vino por cajón o medio cajón, o pesa distinto a lo que dice el remito, cargá acá lo que pesó en la balanza.</p>
+  <div id="aclaraciones"></div>
+  <button id="b-agregar" class="btn sec">+ Agregar un peso</button>
+
+  <h2>Nota <span class="suave">(opcional)</span></h2>
+  <textarea id="nota" rows="2" maxlength="500" placeholder="Ej.: faltó la rúcula, la frutilla vino golpeada"></textarea>
+
+  <div id="remito-msg" class="msg"></div>
+  <p><button id="b-subir" class="btn verde">Confirmar y subir</button></p>
+  <button id="b-cancelar" class="btn sec">Cancelar</button>
+</div>
+
+<!-- Merma -->
+<div id="v-merma" class="vista">
+  <h2>¿Qué se tiró?</h2>
+  <p class="suave">Pesalo si se puede. Si no, cargá las unidades.</p>
+  <div id="mermas"></div>
+  <button id="b-otra-merma" class="btn sec">+ Agregar otro producto</button>
+
+  <h2>Nota <span class="suave">(opcional)</span></h2>
+  <textarea id="merma-nota" rows="2" maxlength="500" placeholder="Ej.: se cortó la heladera, vino así en el pedido"></textarea>
+
+  <div id="merma-msg" class="msg"></div>
+  <p><button id="b-merma-ok" class="btn verde">Confirmar merma</button></p>
+  <button id="b-merma-cancelar" class="btn sec">Cancelar</button>
+</div>
+
+<!-- Compra rápida -->
+<div id="v-compra" class="vista">
+  <h2>¿Qué se compró?</h2>
+  <p class="suave">Lo que se salió a comprar cerca. Pesalo si se puede.</p>
+  <div id="compras"></div>
+  <button id="b-otra-compra" class="btn sec">+ Agregar otro producto</button>
+
+  <h2>Datos de la compra <span class="suave">(opcional)</span></h2>
+  <input id="compra-lugar" type="text" maxlength="120" placeholder="¿Dónde se compró?">
+  <input id="compra-importe" type="text" inputmode="numeric" placeholder="¿Cuánto se pagó en total? ($)">
+  <img id="compra-foto" alt="Foto del ticket" class="oculto">
+  <button id="b-compra-foto" class="btn sec">📷 Foto del ticket</button>
+
+  <div id="compra-msg" class="msg"></div>
+  <p><button id="b-compra-ok" class="btn verde">Guardar compra</button></p>
+  <button id="b-compra-cancelar" class="btn sec">Cancelar</button>
+</div>
+
+<!-- Listo -->
+<div id="v-ok" class="vista">
+  <div class="tilde">✔</div>
+  <h2 id="ok-titulo" class="centro">Remito subido</h2>
+  <div id="ok-detalle" class="centro suave"></div>
+  <p><button id="b-listo" class="btn">Listo</button></p>
+</div>
+
+<input id="camara" type="file" accept="image/*" capture="environment" class="oculto">
+
 <script>
+/* Reemplazo de google.script.run para cuando la pantalla vive en GitHub Pages:
+   llama al Apps Script por POST (sin cookies, así no le afectan las cuentas de Google del celular). */
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbzkwvpY3i4M0tNuI0MKOp3M6XHKh1kEuW3S6skouOnQwf_yeaylRROAGgF8H8vwVKJb_A/exec';
+  var FUNCIONES = ['iniciar', 'cargasDeHoy', 'subirRemito', 'reportarMerma', 'registrarCompra'];
+  function llamar(fn, args, ok, mal) {
+    fetch(API, { method: 'POST', credentials: 'omit', redirect: 'follow',
+                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                 body: JSON.stringify({ fn: fn, args: args }) })
+      .then(function (r) { if (!r.ok) throw new Error('Sin conexión (' + r.status + ').'); return r.json(); })
+      .then(function (d) { if (d && d.ok) { if (ok) ok(d.result); } else if (mal) mal(new Error((d && d.error) || 'Error del servidor.')); })
+      .catch(function (e) { if (mal) mal(new Error(/fetch|network|red/i.test(e.message) ? 'Sin conexión. Probá de nuevo.' : e.message)); });
+  }
+  function corredor(ok, mal) {
+    var c = {
+      withSuccessHandler: function (f) { return corredor(f, mal); },
+      withFailureHandler: function (f) { return corredor(ok, f); }
+    };
+    FUNCIONES.forEach(function (fn) {
+      c[fn] = function () { llamar(fn, Array.prototype.slice.call(arguments), ok, mal); };
+    });
+    return c;
+  }
+  window.google = { script: { run: corredor(null, null) } };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-  location.replace(document.getElementById('abrir').href);
+})();
+</script>
+<script>
+(function () {
+  var MAX_LADO = 2000;       // px del lado más largo de la foto que se sube
+  var CALIDAD = 0.85;
+  var G_MIN = 50, G_MAX = 60000;
+
+  var estado = { pin: '', insumos: [], productos: [], motivos: [], foto: null, mime: 'image/jpeg', uid: '', subiendo: false };
+
+  function $(id) { return document.getElementById(id); }
+  function mostrar(vista) {
+    var vs = document.querySelectorAll('.vista');
+    for (var i = 0; i < vs.length; i++) vs[i].className = 'vista' + (vs[i].id === vista ? ' activa' : '');
+    window.scrollTo(0, 0);
+  }
+  function msg(id, texto, tipo) {
+    var el = $(id);
+    el.className = 'msg' + (texto ? ' ' + (tipo || 'error') : '');
+    el.textContent = texto || '';
+  }
+  function guardarPin(p) { try { localStorage.setItem('surge_pin', p); } catch (e) {} }
+  function leerPin() { try { return localStorage.getItem('surge_pin') || ''; } catch (e) { return ''; } }
+  function borrarPin() { try { localStorage.removeItem('surge_pin'); } catch (e) {} }
+  function miles(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function textoError(e) {
+    var t = (e && e.message) ? e.message : String(e || '');
+    return t.replace(/^Error:\s*/, '') || 'Sin conexión. Probá de nuevo.';
+  }
+  function servidor(ok, mal) {
+    return google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) {
+      var t = textoError(e);
+      if (t.indexOf('PIN incorrecto') === 0) { borrarPin(); estado.pin = ''; $('pin').value = ''; mostrar('v-pin'); msg('pin-msg', 'PIN incorrecto'); return; }
+      mal(t);
+    });
+  }
+
+  /* ---------- PIN ---------- */
+  function entrar(pin, silencioso) {
+    $('pin-ok').disabled = true;
+    msg('pin-msg', 'Entrando…', 'info');
+    servidor(function (r) {
+      $('pin-ok').disabled = false;
+      estado.pin = pin; estado.insumos = r.insumos || [];
+      estado.productos = r.productosMerma || []; estado.motivos = r.motivos || [];
+      guardarPin(pin);
+      msg('pin-msg', '');
+      pintarCargas(r.cargas || []);
+      mostrar('v-inicio');
+    }, function (t) {
+      $('pin-ok').disabled = false;
+      mostrar('v-pin'); msg('pin-msg', t);
+    }).iniciar(pin);
+  }
+  $('pin-ok').onclick = function () {
+    var p = $('pin').value.replace(/\D/g, '');
+    if (p.length < 4) { msg('pin-msg', 'Escribí el PIN.'); return; }
+    entrar(p, false);
+  };
+  $('pin').onkeydown = function (e) { if (e.keyCode === 13) $('pin-ok').onclick(); };
+
+  /* ---------- Inicio ---------- */
+  function pintarCargas(lista) {
+    estado.cargas = lista || [];
+    var cont = $('cargas');
+    cont.innerHTML = '';
+    if (!lista.length) {
+      var p = document.createElement('p'); p.className = 'suave'; p.textContent = 'Todavía no se cargó nada hoy.';
+      cont.appendChild(p); return;
+    }
+    for (var i = 0; i < lista.length; i++) {
+      var c = lista[i];
+      var d = document.createElement('div'); d.className = 'carga';
+      var b = document.createElement('b'); b.textContent = c.hora + ' · ' + (c.tipo === 'Merma' || c.tipo === 'Compra' ? c.tipo : 'Remito');
+      d.appendChild(b);
+      var det = document.createElement('div'); det.className = 'suave';
+      det.textContent = c.tipo === 'Merma' ? resumenMermas(c.mermas) : (c.tipo === 'Compra' ? resumenCompras(c.compras) : resumenAclaraciones(c.aclaraciones));
+      d.appendChild(det);
+      cont.appendChild(d);
+    }
+  }
+  function resumenAclaraciones(a) {
+    if (!a || !a.length) return 'Sin pesos aclarados';
+    var partes = [];
+    for (var i = 0; i < a.length; i++) partes.push(a[i].insumo + ' ' + miles(a[i].gramos) + ' g');
+    return partes.join(' · ');
+  }
+
+  /* ---------- Foto ---------- */
+  function abrirCamaraRemito() {
+    estado.modoFoto = 'remito'; msg('inicio-msg', ''); $('aviso-remito').className = 'oculto';
+    $('camara').value = ''; $('camara').click();
+  }
+  // Si hoy ya se subió un remito, pregunta antes de sacar otra foto (para no cargar dos veces el mismo).
+  $('b-remito').onclick = function () {
+    var previos = [];
+    for (var i = 0; i < (estado.cargas || []).length; i++) if (estado.cargas[i].tipo === 'Remito') previos.push(estado.cargas[i].hora);
+    if (!previos.length) { abrirCamaraRemito(); return; }
+    $('aviso-remito-texto').textContent = 'Hoy ya se subió ' +
+      (previos.length === 1 ? 'un remito a las ' + previos[0] : previos.length + ' remitos (el último a las ' + previos[0] + ')') +
+      '. ¿Este es otro pedido?';
+    $('aviso-remito').className = 'msg info';
+  };
+  $('b-aviso-si').onclick = abrirCamaraRemito;
+  $('b-aviso-no').onclick = function () { $('aviso-remito').className = 'oculto'; };
+  $('b-repetir').onclick = function () { estado.modoFoto = 'remito'; $('camara').value = ''; $('camara').click(); };
+
+  $('camara').onchange = function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    if (estado.modoFoto === 'compra') { fotoCompra(f); return; }
+    var enRemito = $('v-remito').className.indexOf('activa') >= 0;
+    msg(enRemito ? 'remito-msg' : 'inicio-msg', 'Preparando la foto…', 'info');
+    prepararFoto(f, function (err, dataUrl, mime) {
+      msg('inicio-msg', ''); msg('remito-msg', '');
+      if (err) { msg(enRemito ? 'remito-msg' : 'inicio-msg', err); return; }
+      estado.foto = dataUrl; estado.mime = mime;
+      $('foto').src = dataUrl;
+      if (!enRemito) {
+        estado.uid = 'r' + new Date().getTime() + '_' + Math.floor(Math.random() * 1e6);
+        $('aclaraciones').innerHTML = ''; $('nota').value = '';
+        mostrar('v-remito');
+      }
+    });
+  };
+
+  // Achica la foto en el celular para que suba rápido y siga siendo legible.
+  function prepararFoto(file, cb) {
+    var lector = new FileReader();
+    lector.onerror = function () { cb('No se pudo leer la foto. Sacala de nuevo.'); };
+    lector.onload = function () {
+      var original = lector.result;
+      var img = new Image();
+      img.onerror = function () { cb(null, original, file.type || 'image/jpeg'); };
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          var esc = Math.min(1, MAX_LADO / Math.max(w, h));
+          var cv = document.createElement('canvas');
+          cv.width = Math.round(w * esc); cv.height = Math.round(h * esc);
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          var salida = cv.toDataURL('image/jpeg', CALIDAD);
+          if (!salida || salida.length < 1000) throw new Error('vacía');
+          cb(null, salida, 'image/jpeg');
+        } catch (e) {
+          cb(null, original, file.type || 'image/jpeg');
+        }
+      };
+      img.src = original;
+    };
+    lector.readAsDataURL(file);
+  }
+
+  /* ---------- Aclaraciones ---------- */
+  $('b-agregar').onclick = function () { agregarAclaracion(); };
+
+  function agregarAclaracion() {
+    var caja = document.createElement('div'); caja.className = 'aclaracion';
+
+    var sel = document.createElement('select'); sel.className = 'insumo';
+    var op0 = document.createElement('option'); op0.value = ''; op0.textContent = '¿Qué producto?';
+    sel.appendChild(op0);
+    for (var i = 0; i < estado.insumos.length; i++) {
+      var op = document.createElement('option');
+      op.value = estado.insumos[i].nombre; op.textContent = estado.insumos[i].nombre;
+      sel.appendChild(op);
+    }
+    caja.appendChild(sel);
+
+    var fila = document.createElement('div'); fila.className = 'fila';
+    var peso = document.createElement('input');
+    peso.className = 'peso'; peso.type = 'text'; peso.setAttribute('inputmode', 'decimal'); peso.placeholder = 'Peso';
+    fila.appendChild(peso);
+
+    var uni = document.createElement('div'); uni.className = 'unidad';
+    var bKg = document.createElement('button'); bKg.type = 'button'; bKg.textContent = 'kg'; bKg.className = 'on';
+    var bG = document.createElement('button'); bG.type = 'button'; bG.textContent = 'g';
+    uni.appendChild(bKg); uni.appendChild(bG);
+    fila.appendChild(uni);
+
+    var quitar = document.createElement('button'); quitar.type = 'button'; quitar.className = 'quitar'; quitar.textContent = '✕';
+    quitar.setAttribute('aria-label', 'Quitar');
+    fila.appendChild(quitar);
+    caja.appendChild(fila);
+
+    var equiv = document.createElement('div'); equiv.className = 'equiv';
+    caja.appendChild(equiv);
+
+    caja.setAttribute('data-unidad', 'kg');
+    function refrescar() {
+      var g = gramosDe(caja);
+      if (peso.value === '') { equiv.className = 'equiv'; equiv.textContent = ''; return; }
+      if (g === null) { equiv.className = 'equiv mal'; equiv.textContent = 'Escribí solo el número, por ejemplo 9,4'; return; }
+      if (g < G_MIN || g > G_MAX) { equiv.className = 'equiv mal'; equiv.textContent = '= ' + miles(g) + ' g · ¿está bien la unidad?'; return; }
+      equiv.className = 'equiv'; equiv.textContent = '= ' + miles(g) + ' g';
+    }
+    bKg.onclick = function () { caja.setAttribute('data-unidad', 'kg'); bKg.className = 'on'; bG.className = ''; refrescar(); };
+    bG.onclick = function () { caja.setAttribute('data-unidad', 'g'); bG.className = 'on'; bKg.className = ''; refrescar(); };
+    peso.oninput = refrescar;
+    quitar.onclick = function () { caja.parentNode.removeChild(caja); };
+
+    $('aclaraciones').appendChild(caja);
+    return caja;
+  }
+
+  // Devuelve gramos (entero), o null si el texto no es un número.
+  function gramosDe(caja) {
+    var t = caja.querySelector('.peso').value.replace(/\s/g, '').replace(',', '.');
+    if (!/^\d+(\.\d+)?$/.test(t)) return null;
+    var n = parseFloat(t);
+    return Math.round(caja.getAttribute('data-unidad') === 'kg' ? n * 1000 : n);
+  }
+
+  // Lee las aclaraciones de la pantalla. Devuelve {lista} o {error}.
+  function leerAclaraciones() {
+    var cajas = $('aclaraciones').querySelectorAll('.aclaracion');
+    var lista = [], vistos = {};
+    for (var i = 0; i < cajas.length; i++) {
+      var insumo = cajas[i].querySelector('.insumo').value;
+      var texto = cajas[i].querySelector('.peso').value;
+      if (!insumo && texto === '') continue;                 // renglón vacío: se ignora
+      if (!insumo) return { error: 'Elegí el producto del peso ' + texto + '.' };
+      var g = gramosDe(cajas[i]);
+      if (g === null) return { error: 'Falta el peso de ' + insumo + '.' };
+      if (g < G_MIN || g > G_MAX) return { error: 'Revisá el peso de ' + insumo + ': ' + miles(g) + ' g.' };
+      if (vistos[insumo]) return { error: insumo + ' está dos veces. Dejá uno solo con el peso total.' };
+      vistos[insumo] = true;
+      lista.push({ insumo: insumo, gramos: g });
+    }
+    return { lista: lista };
+  }
+
+  /* ---------- Subir ---------- */
+  $('b-subir').onclick = function () {
+    if (estado.subiendo) return;
+    if (!estado.foto) { msg('remito-msg', 'Falta la foto.'); return; }
+    var a = leerAclaraciones();
+    if (a.error) { msg('remito-msg', a.error); return; }
+
+    estado.subiendo = true;
+    $('b-subir').disabled = true; $('b-subir').textContent = 'Subiendo…';
+    $('b-repetir').disabled = true; $('b-cancelar').disabled = true;
+    msg('remito-msg', 'Subiendo el remito. No cierres la pantalla.', 'info');
+
+    function soltar() {
+      estado.subiendo = false;
+      $('b-subir').disabled = false; $('b-subir').textContent = 'Confirmar y subir';
+      $('b-repetir').disabled = false; $('b-cancelar').disabled = false;
+    }
+    servidor(function (r) {
+      soltar(); msg('remito-msg', '');
+      estado.foto = null; $('foto').removeAttribute('src');
+      $('ok-titulo').textContent = 'Remito subido';
+      $('ok-detalle').textContent = r.hora + ' · ' + resumenAclaraciones(r.aclaraciones);
+      pintarCargas(r.cargas || []);
+      mostrar('v-ok');
+    }, function (t) {
+      soltar();
+      msg('remito-msg', 'No se subió: ' + t + ' Tocá "Confirmar y subir" para reintentar.');
+    }).subirRemito(estado.pin, {
+      uid: estado.uid, imagen: estado.foto, mime: estado.mime,
+      aclaraciones: a.lista, nota: $('nota').value
+    });
+  };
+
+  $('b-cancelar').onclick = function () {
+    if (estado.subiendo) return;
+    estado.foto = null; $('foto').removeAttribute('src'); msg('remito-msg', '');
+    mostrar('v-inicio');
+  };
+  $('b-listo').onclick = function () { mostrar('v-inicio'); };
+
+  /* ---------- Merma ---------- */
+  function cantidadTexto(n, unidad) {
+    if (unidad === 'g' || unidad === 'ml') return miles(n) + ' ' + unidad;
+    return String(n).replace('.', ',') + (unidad === 'porción' ? ' porc.' : ' un');
+  }
+  function resumenMermas(m) {
+    if (!m || !m.length) return '';
+    var partes = [];
+    for (var i = 0; i < m.length; i++) partes.push(m[i].producto + ' ' + cantidadTexto(m[i].cantidad, m[i].unidad) + ' (' + m[i].motivo + ')');
+    return partes.join(' · ');
+  }
+  function productoPorNombre(nombre) {
+    for (var i = 0; i < estado.productos.length; i++) if (estado.productos[i].nombre === nombre) return estado.productos[i];
+    return null;
+  }
+  // Unidades que se pueden elegir: [texto del botón, unidad que se manda, factor]
+  function unidadesDe(p) {
+    if (!p) return [];
+    if (p.unidad === 'g') {
+      var u = [['g', 'g', 1], ['kg', 'g', 1000]];
+      if (p.gPieza > 0) u.push(['unidades', 'un', 1]);
+      return u;
+    }
+    if (p.unidad === 'ml') return [['ml', 'ml', 1], ['litros', 'ml', 1000]];
+    return [[p.unidad === 'porción' ? 'porciones' : 'unidades', p.unidad, 1]];
+  }
+  function opcion(valor, texto) {
+    var o = document.createElement('option'); o.value = valor; o.textContent = texto; return o;
+  }
+
+  function agregarMerma(destino, sinMotivo) {
+    var caja = document.createElement('div'); caja.className = 'aclaracion';
+
+    var sel = document.createElement('select'); sel.className = 'producto';
+    sel.appendChild(opcion('', '¿Qué producto?'));
+    var grupos = [['Verdulería', []], ['Por unidad', []], ['Por peso o volumen', []]];
+    for (var i = 0; i < estado.productos.length; i++) {
+      var p = estado.productos[i];
+      if (sinMotivo && p.planilla !== 'Verdulería') continue;   // compra rápida: por ahora solo verdulería
+      var g = p.planilla === 'Verdulería' ? 0 : ((p.unidad === 'un' || p.unidad === 'porción') ? 1 : 2);
+      grupos[g][1].push(p);
+    }
+    for (var j = 0; j < grupos.length; j++) {
+      if (!grupos[j][1].length) continue;
+      var og = document.createElement('optgroup'); og.label = grupos[j][0];
+      for (var k = 0; k < grupos[j][1].length; k++) og.appendChild(opcion(grupos[j][1][k].nombre, grupos[j][1][k].nombre));
+      sel.appendChild(og);
+    }
+    caja.appendChild(sel);
+
+    var fila = document.createElement('div'); fila.className = 'fila';
+    var cant = document.createElement('input');
+    cant.className = 'peso'; cant.type = 'text'; cant.setAttribute('inputmode', 'decimal'); cant.placeholder = 'Cantidad';
+    fila.appendChild(cant);
+    var uni = document.createElement('div'); uni.className = 'unidad';
+    fila.appendChild(uni);
+    var quitar = document.createElement('button'); quitar.type = 'button'; quitar.className = 'quitar'; quitar.textContent = '✕';
+    quitar.setAttribute('aria-label', 'Quitar');
+    fila.appendChild(quitar);
+    caja.appendChild(fila);
+
+    var equiv = document.createElement('div'); equiv.className = 'equiv';
+    caja.appendChild(equiv);
+
+    var mot = document.createElement('select'); mot.className = 'motivo';
+    mot.appendChild(opcion('', '¿Por qué se tiró?'));
+    for (var m = 0; m < estado.motivos.length; m++) mot.appendChild(opcion(estado.motivos[m], estado.motivos[m]));
+    if (!sinMotivo) caja.appendChild(mot);
+
+    var elegida = null;
+    function valor() {
+      var t = cant.value.replace(/\s/g, '').replace(',', '.');
+      if (!elegida || !/^\d+(\.\d+)?$/.test(t)) return null;
+      return Math.round(parseFloat(t) * elegida[2] * 100) / 100;
+    }
+    function refrescar() {
+      var p = productoPorNombre(sel.value), v = valor();
+      equiv.className = 'equiv'; equiv.textContent = '';
+      if (cant.value === '' || !p) return;
+      if (v === null) { equiv.className = 'equiv mal'; equiv.textContent = 'Escribí solo el número, por ejemplo 350'; return; }
+      var mal = rangoMal(p, elegida[1], v);
+      if (elegida[1] === 'un' && p.unidad === 'g') equiv.textContent = '≈ ' + miles(v * p.gPieza) + ' g (sin pesar)';
+      else if (p.unidad === 'g' || p.unidad === 'ml') equiv.textContent = '= ' + miles(v) + ' ' + p.unidad;
+      if (mal) { equiv.className = 'equiv mal'; equiv.textContent = (equiv.textContent ? equiv.textContent + ' · ' : '') + '¿está bien la cantidad?'; }
+    }
+    function pintarUnidades() {
+      uni.innerHTML = '';
+      var us = unidadesDe(productoPorNombre(sel.value));
+      elegida = us[0] || null;
+      for (var n = 0; n < us.length; n++) {
+        (function (u, primero) {
+          var b = document.createElement('button'); b.type = 'button'; b.textContent = u[0]; b.className = primero ? 'on' : '';
+          b.onclick = function () {
+            elegida = u;
+            var bs = uni.querySelectorAll('button');
+            for (var q = 0; q < bs.length; q++) bs[q].className = bs[q] === b ? 'on' : '';
+            refrescar();
+          };
+          uni.appendChild(b);
+        })(us[n], n === 0);
+      }
+      refrescar();
+    }
+    sel.onchange = pintarUnidades;
+    cant.oninput = refrescar;
+    quitar.onclick = function () { caja.parentNode.removeChild(caja); };
+    caja.__leer = function () {
+      return { producto: sel.value, texto: cant.value, valor: valor(), unidad: elegida ? elegida[1] : '', motivo: mot.value };
+    };
+
+    $(destino || 'mermas').appendChild(caja);
+    return caja;
+  }
+
+  // true si la cantidad está fuera de lo razonable para ese producto y unidad.
+  function rangoMal(p, unidad, v) {
+    if (unidad === 'un' || unidad === 'porción') return v < 0.25 || v > 200;
+    if (unidad === 'ml') return v < 5 || v > 20000;
+    return v < 5 || v > 30000;
+  }
+
+  // Lee las mermas de la pantalla. Devuelve {lista} o {error}.
+  function leerMermas(destino, sinMotivo) {
+    var cajas = $(destino || 'mermas').querySelectorAll('.aclaracion');
+    var lista = [], vistos = {};
+    for (var i = 0; i < cajas.length; i++) {
+      var d = cajas[i].__leer();
+      if (!d.producto && d.texto === '' && !d.motivo) continue;   // renglón vacío: se ignora
+      if (!d.producto) return { error: 'Elegí el producto.' };
+      if (d.valor === null) return { error: 'Falta la cantidad de ' + d.producto + '.' };
+      if (rangoMal(productoPorNombre(d.producto), d.unidad, d.valor)) return { error: 'Revisá la cantidad de ' + d.producto + '.' };
+      if (!sinMotivo && !d.motivo) return { error: 'Elegí por qué se tiró: ' + d.producto + '.' };
+      if (vistos[d.producto]) return { error: d.producto + ' está dos veces. Dejá uno solo con el total.' };
+      vistos[d.producto] = true;
+      lista.push({ producto: d.producto, cantidad: d.valor, unidad: d.unidad, motivo: d.motivo });
+    }
+    if (!lista.length) return { error: 'Cargá al menos un producto.' };
+    return { lista: lista };
+  }
+
+  $('b-merma').onclick = function () {
+    msg('inicio-msg', ''); msg('merma-msg', '');
+    estado.uid = 'm' + new Date().getTime() + '_' + Math.floor(Math.random() * 1e6);
+    $('mermas').innerHTML = ''; $('merma-nota').value = '';
+    agregarMerma();
+    mostrar('v-merma');
+  };
+  $('b-otra-merma').onclick = function () { agregarMerma(); };
+  $('b-merma-cancelar').onclick = function () { if (!estado.subiendo) { msg('merma-msg', ''); mostrar('v-inicio'); } };
+
+  $('b-merma-ok').onclick = function () {
+    if (estado.subiendo) return;
+    var a = leerMermas();
+    if (a.error) { msg('merma-msg', a.error); return; }
+
+    estado.subiendo = true;
+    $('b-merma-ok').disabled = true; $('b-merma-ok').textContent = 'Guardando…';
+    $('b-merma-cancelar').disabled = true;
+    msg('merma-msg', 'Guardando la merma…', 'info');
+    function soltar() {
+      estado.subiendo = false;
+      $('b-merma-ok').disabled = false; $('b-merma-ok').textContent = 'Confirmar merma';
+      $('b-merma-cancelar').disabled = false;
+    }
+    servidor(function (r) {
+      soltar(); msg('merma-msg', '');
+      $('ok-titulo').textContent = 'Merma registrada';
+      $('ok-detalle').textContent = r.hora + ' · ' + resumenMermas(r.mermas);
+      pintarCargas(r.cargas || []);
+      mostrar('v-ok');
+    }, function (t) {
+      soltar();
+      msg('merma-msg', 'No se guardó: ' + t + ' Tocá "Confirmar merma" para reintentar.');
+    }).reportarMerma(estado.pin, { uid: estado.uid, items: a.lista, nota: $('merma-nota').value });
+  };
+  window.__surgeMerma = { agregarMerma: agregarMerma, leerMermas: leerMermas };
+
+  /* ---------- Compra rápida ---------- */
+  function resumenCompras(m) {
+    if (!m || !m.length) return '';
+    var partes = [];
+    for (var i = 0; i < m.length; i++) partes.push(m[i].producto + ' ' + cantidadTexto(m[i].cantidad, m[i].unidad));
+    return partes.join(' · ');
+  }
+  function fotoCompra(f) {
+    msg('compra-msg', 'Preparando la foto…', 'info');
+    prepararFoto(f, function (err, dataUrl, mime) {
+      msg('compra-msg', '');
+      if (err) { msg('compra-msg', err); return; }
+      estado.fotoCompra = dataUrl; estado.mimeCompra = mime;
+      $('compra-foto').src = dataUrl; $('compra-foto').className = '';
+      $('b-compra-foto').textContent = '📷 Cambiar la foto del ticket';
+    });
+  }
+  // Busca en lo cargado hoy una compra con el mismo producto y la misma cantidad.
+  function compraRepetida(lista) {
+    for (var i = 0; i < (estado.cargas || []).length; i++) {
+      var c = estado.cargas[i];
+      if (c.tipo !== 'Compra') continue;
+      for (var j = 0; j < (c.compras || []).length; j++) {
+        for (var k = 0; k < lista.length; k++) {
+          var p = productoPorNombre(lista[k].producto);
+          var cant = (lista[k].unidad === 'un' && p && p.unidad === 'g') ? Math.round(lista[k].cantidad * p.gPieza) : lista[k].cantidad;
+          if (c.compras[j].producto === lista[k].producto && Number(c.compras[j].cantidad) === cant) {
+            return { hora: c.hora, texto: c.compras[j].producto + ' ' + cantidadTexto(c.compras[j].cantidad, c.compras[j].unidad) };
+          }
+        }
+      }
+    }
+    return null;
+  }
+  // Devuelve el importe en pesos (entero), '' si está vacío, o null si no es un número.
+  function importeCompra() {
+    var t = $('compra-importe').value.replace(/[$\s.]/g, '').replace(/,\d{1,2}$/, '');
+    if (t === '') return '';
+    return /^\d+$/.test(t) ? parseInt(t, 10) : null;
+  }
+
+  $('b-compra').onclick = function () {
+    msg('inicio-msg', ''); msg('compra-msg', '');
+    estado.uid = 'c' + new Date().getTime() + '_' + Math.floor(Math.random() * 1e6);
+    estado.fotoCompra = ''; estado.mimeCompra = '';
+    $('compras').innerHTML = ''; $('compra-lugar').value = ''; $('compra-importe').value = '';
+    $('compra-foto').removeAttribute('src'); $('compra-foto').className = 'oculto';
+    $('b-compra-foto').textContent = '📷 Foto del ticket';
+    agregarMerma('compras', true);
+    mostrar('v-compra');
+  };
+  $('b-otra-compra').onclick = function () { agregarMerma('compras', true); };
+  $('b-compra-foto').onclick = function () { estado.modoFoto = 'compra'; $('camara').value = ''; $('camara').click(); };
+  $('b-compra-cancelar').onclick = function () { if (!estado.subiendo) { msg('compra-msg', ''); mostrar('v-inicio'); } };
+
+  $('b-compra-ok').onclick = function () {
+    if (estado.subiendo) return;
+    var a = leerMermas('compras', true);
+    if (a.error) { msg('compra-msg', a.error); return; }
+    var importe = importeCompra();
+    if (importe === null) { msg('compra-msg', 'Revisá el importe: escribí solo el número, por ejemplo 3500.'); return; }
+    var rep = compraRepetida(a.lista);
+    if (rep && estado.avisoCompra !== estado.uid) {
+      estado.avisoCompra = estado.uid;
+      msg('compra-msg', 'Hoy a las ' + rep.hora + ' ya se cargó ' + rep.texto + '. Si es otra compra, tocá "Guardar compra" de nuevo.', 'info');
+      return;
+    }
+
+    estado.subiendo = true;
+    $('b-compra-ok').disabled = true; $('b-compra-ok').textContent = 'Guardando…';
+    $('b-compra-cancelar').disabled = true; $('b-compra-foto').disabled = true;
+    msg('compra-msg', 'Guardando la compra…', 'info');
+    function soltar() {
+      estado.subiendo = false;
+      $('b-compra-ok').disabled = false; $('b-compra-ok').textContent = 'Guardar compra';
+      $('b-compra-cancelar').disabled = false; $('b-compra-foto').disabled = false;
+    }
+    servidor(function (r) {
+      soltar(); msg('compra-msg', '');
+      estado.fotoCompra = '';
+      $('ok-titulo').textContent = 'Compra guardada';
+      $('ok-detalle').textContent = r.hora + ' · ' + resumenCompras(r.compras) + (r.importe ? ' · $' + miles(r.importe) : '');
+      pintarCargas(r.cargas || []);
+      mostrar('v-ok');
+    }, function (t) {
+      soltar();
+      msg('compra-msg', 'No se guardó: ' + t + ' Tocá "Guardar compra" para reintentar.');
+    }).registrarCompra(estado.pin, {
+      uid: estado.uid, items: a.lista, lugar: $('compra-lugar').value, importe: importe,
+      imagen: estado.fotoCompra || '', mime: estado.mimeCompra || ''
+    });
+  };
+
+  /* ---------- Arranque ---------- */
+  window.__surge = { estado: estado, agregarAclaracion: agregarAclaracion, leerAclaraciones: leerAclaraciones };
+  var guardado = leerPin();
+  if (guardado) { mostrar('v-pin'); entrar(guardado, true); } else { mostrar('v-pin'); }
+})();
 </script>
 </body>
 </html>
