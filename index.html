@@ -10,16 +10,32 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-  html, body { margin: 0; height: 100%; background: #f4f0ea; overflow: hidden; }
-  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  html, body { margin: 0; height: 100%; background: #f4f0ea; color: #2b2420;
+    font-family: Roboto, "Helvetica Neue", Arial, sans-serif; }
+  main { min-height: 100%; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; padding: 24px; box-sizing: border-box; }
+  img { width: 112px; height: 112px; border-radius: 24px; }
+  p { font-size: 17px; margin: 18px 0; }
+  a { display: block; width: 100%; max-width: 360px; box-sizing: border-box; padding: 18px 16px;
+    border-radius: 14px; background: #b8532a; color: #fff; text-decoration: none;
+    font-size: 20px; font-weight: 700; }
 </style>
 </head>
 <body>
-<!-- Envoltorio instalable de la app de carga de stock de Surge (la app vive en Google Apps Script). -->
-<iframe src="https://script.google.com/macros/s/AKfycbzkwvpY3i4M0tNuI0MKOp3M6XHKh1kEuW3S6skouOnQwf_yeaylRROAGgF8H8vwVKJb_A/exec"
-        title="Surge · Carga de stock" allow="camera"></iframe>
+<!--
+  Página instalable de la app de carga de stock de Surge. La app vive en Google Apps Script.
+  Antes la mostraba dentro de un marco (iframe), pero en celulares con varias cuentas de Google
+  o con cookies de terceros bloqueadas la app no cargaba (en incógnito sí). Ahora salta directo
+  a la app; el ícono y el nombre "Stock Surge" se mantienen.
+-->
+<main>
+  <img src="icon-192.png" alt="">
+  <p>Abriendo la app de stock…</p>
+  <a id="abrir" href="https://script.google.com/macros/s/AKfycbzkwvpY3i4M0tNuI0MKOp3M6XHKh1kEuW3S6skouOnQwf_yeaylRROAGgF8H8vwVKJb_A/exec">Abrir la app</a>
+</main>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  location.replace(document.getElementById('abrir').href);
 </script>
 </body>
 </html>
