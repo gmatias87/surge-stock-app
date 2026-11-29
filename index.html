@@ -95,6 +95,8 @@
     <button id="b-aviso-si" class="btn">Sí, es otro pedido</button>
     <button id="b-aviso-no" class="btn sec">No, ya estaba subido</button>
   </div>
+  <p><button id="b-leche" class="btn grande">🥛 Remito de leches</button></p>
+  <p class="suave centro">La Serenísima: sacale una foto al remito o la factura.</p>
   <p><button id="b-merma" class="btn grande oscuro">🗑 Reportar merma</button></p>
   <p class="suave centro">Algo que se tiró, se rompió o venció.</p>
   <p><button id="b-va" class="btn grande verde">🥐 Llegó de Villa Allende</button></p>
@@ -112,10 +114,12 @@
   <p class="suave centro">¿Se lee bien todo el remito?</p>
   <button id="b-repetir" class="btn sec">Sacar de nuevo</button>
 
+  <div id="bloque-pesos">
   <h2>Pesos reales <span class="suave">(opcional)</span></h2>
   <p class="suave">Si algo vino por cajón o medio cajón, o pesa distinto a lo que dice el remito, cargá acá lo que pesó en la balanza.</p>
   <div id="aclaraciones"></div>
   <button id="b-agregar" class="btn sec">+ Agregar un peso</button>
+  </div>
 
   <h2>Nota <span class="suave">(opcional)</span></h2>
   <textarea id="nota" rows="2" maxlength="500" placeholder="Ej.: faltó la rúcula, la frutilla vino golpeada"></textarea>
@@ -282,10 +286,10 @@
     for (var i = 0; i < lista.length; i++) {
       var c = lista[i];
       var d = document.createElement('div'); d.className = 'carga';
-      var b = document.createElement('b'); b.textContent = c.hora + ' · ' + (c.tipo === 'Merma' || c.tipo === 'Compra' ? c.tipo : (c.tipo === 'Villa Allende' ? 'Llegó de Villa Allende' : 'Remito'));
+      var b = document.createElement('b'); b.textContent = c.hora + ' · ' + (c.tipo === 'Merma' || c.tipo === 'Compra' ? c.tipo : (c.tipo === 'Villa Allende' ? 'Llegó de Villa Allende' : (c.tipo === 'Remito leche' ? 'Remito de leches' : 'Remito de verdulería')));
       d.appendChild(b);
       var det = document.createElement('div'); det.className = 'suave';
-      det.textContent = c.tipo === 'Merma' ? resumenMermas(c.mermas) : ((c.tipo === 'Compra' || c.tipo === 'Villa Allende') ? resumenCompras(c.compras) : resumenAclaraciones(c.aclaraciones));
+      det.textContent = c.tipo === 'Merma' ? resumenMermas(c.mermas) : ((c.tipo === 'Compra' || c.tipo === 'Villa Allende') ? resumenCompras(c.compras) : (c.tipo === 'Remito leche' ? 'Foto subida' : resumenAclaraciones(c.aclaraciones)));
       d.appendChild(det);
       cont.appendChild(d);
     }
@@ -302,16 +306,21 @@
     estado.modoFoto = 'remito'; msg('inicio-msg', ''); $('aviso-remito').className = 'oculto';
     $('camara').value = ''; $('camara').click();
   }
-  // Si hoy ya se subió un remito, pregunta antes de sacar otra foto (para no cargar dos veces el mismo).
-  $('b-remito').onclick = function () {
+  // Si hoy ya se subió un remito del mismo tipo, pregunta antes de sacar otra foto (para no cargar dos veces el mismo).
+  function pedirRemito(tipo) {
+    estado.tipoRemito = tipo;
+    var tipoCarga = tipo === 'leche' ? 'Remito leche' : 'Remito';
     var previos = [];
-    for (var i = 0; i < (estado.cargas || []).length; i++) if (estado.cargas[i].tipo === 'Remito') previos.push(estado.cargas[i].hora);
+    for (var i = 0; i < (estado.cargas || []).length; i++) if (estado.cargas[i].tipo === tipoCarga) previos.push(estado.cargas[i].hora);
     if (!previos.length) { abrirCamaraRemito(); return; }
+    var de = tipo === 'leche' ? ' de leches' : ' de verdulería';
     $('aviso-remito-texto').textContent = 'Hoy ya se subió ' +
-      (previos.length === 1 ? 'un remito a las ' + previos[0] : previos.length + ' remitos (el último a las ' + previos[0] + ')') +
+      (previos.length === 1 ? 'un remito' + de + ' a las ' + previos[0] : previos.length + ' remitos' + de + ' (el último a las ' + previos[0] + ')') +
       '. ¿Este es otro pedido?';
     $('aviso-remito').className = 'msg info';
-  };
+  }
+  $('b-remito').onclick = function () { pedirRemito('verduleria'); };
+  $('b-leche').onclick = function () { pedirRemito('leche'); };
   $('b-aviso-si').onclick = abrirCamaraRemito;
   $('b-aviso-no').onclick = function () { $('aviso-remito').className = 'oculto'; };
   $('b-repetir').onclick = function () { estado.modoFoto = 'remito'; $('camara').value = ''; $('camara').click(); };
@@ -330,6 +339,9 @@
       if (!enRemito) {
         estado.uid = 'r' + new Date().getTime() + '_' + Math.floor(Math.random() * 1e6);
         $('aclaraciones').innerHTML = ''; $('nota').value = '';
+        var esLeche = estado.tipoRemito === 'leche';
+        $('bloque-pesos').className = esLeche ? 'oculto' : '';
+        $('nota').placeholder = esLeche ? 'Ej.: faltó la deslactosada, vino un sachet roto' : 'Ej.: faltó la rúcula, la frutilla vino golpeada';
         mostrar('v-remito');
       }
     });
@@ -445,7 +457,8 @@
   $('b-subir').onclick = function () {
     if (estado.subiendo) return;
     if (!estado.foto) { msg('remito-msg', 'Falta la foto.'); return; }
-    var a = leerAclaraciones();
+    var esLeche = estado.tipoRemito === 'leche';
+    var a = esLeche ? { lista: [] } : leerAclaraciones();
     if (a.error) { msg('remito-msg', a.error); return; }
 
     estado.subiendo = true;
@@ -461,15 +474,15 @@
     servidor(function (r) {
       soltar(); msg('remito-msg', '');
       estado.foto = null; $('foto').removeAttribute('src');
-      $('ok-titulo').textContent = 'Remito subido';
-      $('ok-detalle').textContent = r.hora + ' · ' + resumenAclaraciones(r.aclaraciones);
+      $('ok-titulo').textContent = r.tipo === 'leche' ? 'Remito de leches subido' : 'Remito subido';
+      $('ok-detalle').textContent = r.hora + (r.tipo === 'leche' ? '' : ' · ' + resumenAclaraciones(r.aclaraciones));
       pintarCargas(r.cargas || []);
       mostrar('v-ok');
     }, function (t) {
       soltar();
       msg('remito-msg', 'No se subió: ' + t + ' Tocá "Confirmar y subir" para reintentar.');
     }).subirRemito(estado.pin, {
-      uid: estado.uid, imagen: estado.foto, mime: estado.mime,
+      uid: estado.uid, tipo: esLeche ? 'leche' : '', imagen: estado.foto, mime: estado.mime,
       aclaraciones: a.lista, nota: $('nota').value
     });
   };
