@@ -72,6 +72,8 @@
   .tilde { font-size: 72px; text-align: center; color: #2e7d4f; margin: 20px 0 0; }
   .centro { text-align: center; }
   .oculto { display: none !important; }
+  .btn.prov { padding: 26px 16px; font-size: 22px; margin-top: 12px; }
+  .btn.prov.otro { background: #fff; color: #2b2420; border: 2px dashed #cfc5ba; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -88,15 +90,8 @@
 
 <!-- Inicio -->
 <div id="v-inicio" class="vista">
-  <p><button id="b-remito" class="btn grande">📷 Remito de verdulería</button></p>
-  <p class="suave centro">Sacale una foto al remito apenas llega el pedido.</p>
-  <div id="aviso-remito" class="oculto">
-    <p id="aviso-remito-texto"></p>
-    <button id="b-aviso-si" class="btn">Sí, es otro pedido</button>
-    <button id="b-aviso-no" class="btn sec">No, ya estaba subido</button>
-  </div>
-  <p><button id="b-leche" class="btn grande">🥛 Remito de leches</button></p>
-  <p class="suave centro">La Serenísima: sacale una foto al remito o la factura.</p>
+  <p><button id="b-remito" class="btn grande">📷 Cargar remito</button></p>
+  <p class="suave centro">Sacale una foto al remito o la factura apenas llega el pedido.</p>
   <p><button id="b-merma" class="btn grande oscuro">🗑 Reportar merma</button></p>
   <p class="suave centro">Algo que se tiró, se rompió o venció.</p>
   <p><button id="b-va" class="btn grande verde">🥐 Llegó de Villa Allende</button></p>
@@ -106,6 +101,19 @@
   <div id="inicio-msg" class="msg"></div>
   <h2>Cargado hoy</h2>
   <div id="cargas"></div>
+</div>
+
+<!-- Elegir proveedor del remito -->
+<div id="v-prov" class="vista">
+  <h2>¿De quién es el remito?</h2>
+  <div id="provs"></div>
+  <div id="aviso-remito" class="oculto">
+    <p id="aviso-remito-texto"></p>
+    <button id="b-aviso-si" class="btn">Sí, es otro pedido</button>
+    <button id="b-aviso-no" class="btn sec">No, ya estaba subido</button>
+  </div>
+  <div id="prov-msg" class="msg"></div>
+  <p><button id="b-prov-cancelar" class="btn sec">Volver</button></p>
 </div>
 
 <!-- Remito -->
@@ -221,7 +229,14 @@
   var CALIDAD = 0.85;
   var G_MIN = 50, G_MAX = 60000;
 
-  var estado = { pin: '', insumos: [], productos: [], motivos: [], foto: null, mime: 'image/jpeg', uid: '', subiendo: false };
+  // Si el servidor no manda la lista (versión vieja), se usan estos dos.
+  var PROVEEDORES_RESPALDO = [
+    { proveedor: 'Feria Fresca', texto: 'Verdulería (Feria Fresca)', icono: '🥬', color: '#2E7D32', pesos: true },
+    { proveedor: 'La Serenísima', texto: 'Leches (La Serenísima)', icono: '🥛', color: '#1565C0', pesos: false }
+  ];
+  var OTRO = { proveedor: '__otro__', texto: 'Otro / no sé', icono: '❓', pesos: false, otro: true };
+
+  var estado = { pin: '', proveedores: [], insumos: [], productos: [], motivos: [], foto: null, mime: 'image/jpeg', uid: '', subiendo: false };
 
   function $(id) { return document.getElementById(id); }
   function mostrar(vista) {
@@ -258,6 +273,7 @@
       $('pin-ok').disabled = false;
       estado.pin = pin; estado.insumos = r.insumos || [];
       estado.productos = r.productosMerma || []; estado.motivos = r.motivos || [];
+      estado.proveedores = (r.proveedores && r.proveedores.length) ? r.proveedores : PROVEEDORES_RESPALDO;
       guardarPin(pin);
       msg('pin-msg', '');
       pintarCargas(r.cargas || []);
@@ -286,10 +302,10 @@
     for (var i = 0; i < lista.length; i++) {
       var c = lista[i];
       var d = document.createElement('div'); d.className = 'carga';
-      var b = document.createElement('b'); b.textContent = c.hora + ' · ' + (c.tipo === 'Merma' || c.tipo === 'Compra' ? c.tipo : (c.tipo === 'Villa Allende' ? 'Llegó de Villa Allende' : (c.tipo === 'Remito leche' ? 'Remito de leches' : 'Remito de verdulería')));
+      var b = document.createElement('b'); b.textContent = c.hora + ' · ' + (c.tipo === 'Merma' || c.tipo === 'Compra' ? c.tipo : (c.tipo === 'Villa Allende' ? 'Llegó de Villa Allende' : 'Remito · ' + nombreProveedor(c)));
       d.appendChild(b);
       var det = document.createElement('div'); det.className = 'suave';
-      det.textContent = c.tipo === 'Merma' ? resumenMermas(c.mermas) : ((c.tipo === 'Compra' || c.tipo === 'Villa Allende') ? resumenCompras(c.compras) : (c.tipo === 'Remito leche' ? 'Foto subida' : resumenAclaraciones(c.aclaraciones)));
+      det.textContent = c.tipo === 'Merma' ? resumenMermas(c.mermas) : ((c.tipo === 'Compra' || c.tipo === 'Villa Allende') ? resumenCompras(c.compras) : ((c.aclaraciones && c.aclaraciones.length) ? resumenAclaraciones(c.aclaraciones) : 'Foto subida'));
       d.appendChild(det);
       cont.appendChild(d);
     }
@@ -302,27 +318,51 @@
   }
 
   /* ---------- Foto ---------- */
+  // Nombre que se muestra para un remito de "Cargado hoy" (el del botón, si el proveedor está en la lista).
+  function nombreProveedor(c) {
+    var lista = estado.proveedores || [];
+    for (var i = 0; i < lista.length; i++) if (lista[i].proveedor === c.proveedor) return lista[i].texto;
+    return c.proveedor || 'Otro / no sé';
+  }
   function abrirCamaraRemito() {
-    estado.modoFoto = 'remito'; msg('inicio-msg', ''); $('aviso-remito').className = 'oculto';
+    estado.modoFoto = 'remito'; msg('inicio-msg', ''); msg('prov-msg', ''); $('aviso-remito').className = 'oculto';
     $('camara').value = ''; $('camara').click();
   }
-  // Si hoy ya se subió un remito del mismo tipo, pregunta antes de sacar otra foto (para no cargar dos veces el mismo).
-  function pedirRemito(tipo) {
-    estado.tipoRemito = tipo;
-    var tipoCarga = tipo === 'leche' ? 'Remito leche' : 'Remito';
+  // Pantalla "¿De quién es el remito?": un botón por proveedor del Maestro Proveedores, más "Otro / no sé".
+  function pintarProveedores() {
+    var cont = $('provs'); cont.innerHTML = '';
+    var lista = (estado.proveedores || []).concat([OTRO]);
+    for (var i = 0; i < lista.length; i++) (function (p) {
+      var b = document.createElement('button');
+      b.className = 'btn prov' + (p.otro ? ' otro' : '');
+      if (!p.otro && p.color) b.style.background = p.color;
+      b.textContent = (p.icono ? p.icono + ' ' : '') + p.texto;
+      b.onclick = function () { pedirRemito(p); };
+      cont.appendChild(b);
+    })(lista[i]);
+  }
+  // Si hoy ya se subió un remito de ese proveedor, pregunta antes de sacar otra foto (para no cargar dos veces el mismo).
+  function pedirRemito(p) {
+    estado.prov = p;
     var previos = [];
-    for (var i = 0; i < (estado.cargas || []).length; i++) if (estado.cargas[i].tipo === tipoCarga) previos.push(estado.cargas[i].hora);
+    if (!p.otro) for (var i = 0; i < (estado.cargas || []).length; i++) {
+      var c = estado.cargas[i];
+      if (c.tipo === 'Remito' && c.proveedor === p.proveedor) previos.push(c.hora);
+    }
     if (!previos.length) { abrirCamaraRemito(); return; }
-    var de = tipo === 'leche' ? ' de leches' : ' de verdulería';
+    var de = ' de ' + p.texto;
     $('aviso-remito-texto').textContent = 'Hoy ya se subió ' +
       (previos.length === 1 ? 'un remito' + de + ' a las ' + previos[0] : previos.length + ' remitos' + de + ' (el último a las ' + previos[0] + ')') +
       '. ¿Este es otro pedido?';
     $('aviso-remito').className = 'msg info';
   }
-  $('b-remito').onclick = function () { pedirRemito('verduleria'); };
-  $('b-leche').onclick = function () { pedirRemito('leche'); };
+  $('b-remito').onclick = function () {
+    msg('inicio-msg', ''); msg('prov-msg', ''); $('aviso-remito').className = 'oculto';
+    pintarProveedores(); mostrar('v-prov');
+  };
+  $('b-prov-cancelar').onclick = function () { $('aviso-remito').className = 'oculto'; mostrar('v-inicio'); };
   $('b-aviso-si').onclick = abrirCamaraRemito;
-  $('b-aviso-no').onclick = function () { $('aviso-remito').className = 'oculto'; };
+  $('b-aviso-no').onclick = function () { $('aviso-remito').className = 'oculto'; mostrar('v-inicio'); };
   $('b-repetir').onclick = function () { estado.modoFoto = 'remito'; $('camara').value = ''; $('camara').click(); };
 
   $('camara').onchange = function () {
@@ -330,18 +370,18 @@
     if (!f) return;
     if (estado.modoFoto === 'compra') { fotoCompra(f); return; }
     var enRemito = $('v-remito').className.indexOf('activa') >= 0;
-    msg(enRemito ? 'remito-msg' : 'inicio-msg', 'Preparando la foto…', 'info');
+    msg(enRemito ? 'remito-msg' : 'prov-msg', 'Preparando la foto…', 'info');
     prepararFoto(f, function (err, dataUrl, mime) {
-      msg('inicio-msg', ''); msg('remito-msg', '');
-      if (err) { msg(enRemito ? 'remito-msg' : 'inicio-msg', err); return; }
+      msg('prov-msg', ''); msg('remito-msg', '');
+      if (err) { msg(enRemito ? 'remito-msg' : 'prov-msg', err); return; }
       estado.foto = dataUrl; estado.mime = mime;
       $('foto').src = dataUrl;
       if (!enRemito) {
         estado.uid = 'r' + new Date().getTime() + '_' + Math.floor(Math.random() * 1e6);
         $('aclaraciones').innerHTML = ''; $('nota').value = '';
-        var esLeche = estado.tipoRemito === 'leche';
-        $('bloque-pesos').className = esLeche ? 'oculto' : '';
-        $('nota').placeholder = esLeche ? 'Ej.: faltó la deslactosada, vino un sachet roto' : 'Ej.: faltó la rúcula, la frutilla vino golpeada';
+        var pesos = !!(estado.prov && estado.prov.pesos);
+        $('bloque-pesos').className = pesos ? '' : 'oculto';
+        $('nota').placeholder = pesos ? 'Ej.: faltó la rúcula, la frutilla vino golpeada' : 'Ej.: faltó un producto, vino algo roto';
         mostrar('v-remito');
       }
     });
@@ -457,8 +497,8 @@
   $('b-subir').onclick = function () {
     if (estado.subiendo) return;
     if (!estado.foto) { msg('remito-msg', 'Falta la foto.'); return; }
-    var esLeche = estado.tipoRemito === 'leche';
-    var a = esLeche ? { lista: [] } : leerAclaraciones();
+    var prov = estado.prov || OTRO;
+    var a = prov.pesos ? leerAclaraciones() : { lista: [] };
     if (a.error) { msg('remito-msg', a.error); return; }
 
     estado.subiendo = true;
@@ -474,15 +514,15 @@
     servidor(function (r) {
       soltar(); msg('remito-msg', '');
       estado.foto = null; $('foto').removeAttribute('src');
-      $('ok-titulo').textContent = r.tipo === 'leche' ? 'Remito de leches subido' : 'Remito subido';
-      $('ok-detalle').textContent = r.hora + (r.tipo === 'leche' ? '' : ' · ' + resumenAclaraciones(r.aclaraciones));
+      $('ok-titulo').textContent = 'Remito subido';
+      $('ok-detalle').textContent = r.hora + ' · ' + (r.texto || prov.texto) + ((r.aclaraciones && r.aclaraciones.length) ? ' · ' + resumenAclaraciones(r.aclaraciones) : '');
       pintarCargas(r.cargas || []);
       mostrar('v-ok');
     }, function (t) {
       soltar();
       msg('remito-msg', 'No se subió: ' + t + ' Tocá "Confirmar y subir" para reintentar.');
     }).subirRemito(estado.pin, {
-      uid: estado.uid, tipo: esLeche ? 'leche' : '', imagen: estado.foto, mime: estado.mime,
+      uid: estado.uid, proveedor: prov.proveedor, imagen: estado.foto, mime: estado.mime,
       aclaraciones: a.lista, nota: $('nota').value
     });
   };
