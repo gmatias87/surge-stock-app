@@ -234,7 +234,7 @@
     { proveedor: 'Feria Fresca', texto: 'Verdulería (Feria Fresca)', icono: '🥬', color: '#2E7D32', pesos: true },
     { proveedor: 'La Serenísima', texto: 'Leches (La Serenísima)', icono: '🥛', color: '#1565C0', pesos: false }
   ];
-  var OTRO = { proveedor: '__otro__', texto: 'Otro / no sé', icono: '❓', pesos: false, otro: true };
+  var OTRO = { proveedor: '__otro__', texto: 'Otro', icono: '📄', pesos: false, otro: true };
 
   var estado = { pin: '', proveedores: [], insumos: [], productos: [], motivos: [], foto: null, mime: 'image/jpeg', uid: '', subiendo: false };
 
@@ -322,13 +322,13 @@
   function nombreProveedor(c) {
     var lista = estado.proveedores || [];
     for (var i = 0; i < lista.length; i++) if (lista[i].proveedor === c.proveedor) return lista[i].texto;
-    return c.proveedor || 'Otro / no sé';
+    return c.proveedor || 'Otro';
   }
   function abrirCamaraRemito() {
     estado.modoFoto = 'remito'; msg('inicio-msg', ''); msg('prov-msg', ''); $('aviso-remito').className = 'oculto';
     $('camara').value = ''; $('camara').click();
   }
-  // Pantalla "¿De quién es el remito?": un botón por proveedor del Maestro Proveedores, más "Otro / no sé".
+  // Pantalla "¿De quién es el remito?": un botón por proveedor del Maestro Proveedores, más "Otro".
   function pintarProveedores() {
     var cont = $('provs'); cont.innerHTML = '';
     var lista = (estado.proveedores || []).concat([OTRO]);
