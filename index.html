@@ -97,6 +97,8 @@
   </div>
   <p><button id="b-merma" class="btn grande oscuro">🗑 Reportar merma</button></p>
   <p class="suave centro">Algo que se tiró, se rompió o venció.</p>
+  <p><button id="b-va" class="btn grande verde">🥐 Llegó de Villa Allende</button></p>
+  <p class="suave centro">Chipa, scones, cookies, tartas, budines y todo lo que mandan de Villa Allende.</p>
   <p><button id="b-compra" class="btn grande sec">🛒 Compra rápida</button></p>
   <p class="suave centro">Fruta o verdura que se salió a comprar cerca, sin remito.</p>
   <div id="inicio-msg" class="msg"></div>
@@ -156,6 +158,21 @@
   <button id="b-compra-cancelar" class="btn sec">Cancelar</button>
 </div>
 
+<!-- Llegó de Villa Allende -->
+<div id="v-va" class="vista">
+  <h2>¿Qué llegó de Villa Allende?</h2>
+  <p class="suave">Contá lo que llegó. Las tartas se pueden cargar enteras o en porciones.</p>
+  <div id="llegadas"></div>
+  <button id="b-otra-va" class="btn sec">+ Agregar otro producto</button>
+
+  <h2>Nota <span class="suave">(opcional)</span></h2>
+  <textarea id="va-nota" rows="2" maxlength="500" placeholder="Ej.: faltaron los alfajores, una tarta vino rota"></textarea>
+
+  <div id="va-msg" class="msg"></div>
+  <p><button id="b-va-ok" class="btn verde">Guardar lo que llegó</button></p>
+  <button id="b-va-cancelar" class="btn sec">Cancelar</button>
+</div>
+
 <!-- Listo -->
 <div id="v-ok" class="vista">
   <div class="tilde">✔</div>
@@ -171,7 +188,7 @@
    llama al Apps Script por POST (sin cookies, así no le afectan las cuentas de Google del celular). */
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbzkwvpY3i4M0tNuI0MKOp3M6XHKh1kEuW3S6skouOnQwf_yeaylRROAGgF8H8vwVKJb_A/exec';
-  var FUNCIONES = ['iniciar', 'cargasDeHoy', 'subirRemito', 'reportarMerma', 'registrarCompra'];
+  var FUNCIONES = ['iniciar', 'cargasDeHoy', 'subirRemito', 'reportarMerma', 'registrarCompra', 'registrarVillaAllende'];
   function llamar(fn, args, ok, mal) {
     fetch(API, { method: 'POST', credentials: 'omit', redirect: 'follow',
                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -265,10 +282,10 @@
     for (var i = 0; i < lista.length; i++) {
       var c = lista[i];
       var d = document.createElement('div'); d.className = 'carga';
-      var b = document.createElement('b'); b.textContent = c.hora + ' · ' + (c.tipo === 'Merma' || c.tipo === 'Compra' ? c.tipo : 'Remito');
+      var b = document.createElement('b'); b.textContent = c.hora + ' · ' + (c.tipo === 'Merma' || c.tipo === 'Compra' ? c.tipo : (c.tipo === 'Villa Allende' ? 'Llegó de Villa Allende' : 'Remito'));
       d.appendChild(b);
       var det = document.createElement('div'); det.className = 'suave';
-      det.textContent = c.tipo === 'Merma' ? resumenMermas(c.mermas) : (c.tipo === 'Compra' ? resumenCompras(c.compras) : resumenAclaraciones(c.aclaraciones));
+      det.textContent = c.tipo === 'Merma' ? resumenMermas(c.mermas) : ((c.tipo === 'Compra' || c.tipo === 'Villa Allende') ? resumenCompras(c.compras) : resumenAclaraciones(c.aclaraciones));
       d.appendChild(det);
       cont.appendChild(d);
     }
@@ -488,13 +505,16 @@
       return u;
     }
     if (p.unidad === 'ml') return [['ml', 'ml', 1], ['litros', 'ml', 1000]];
-    return [[p.unidad === 'porción' ? 'porciones' : 'unidades', p.unidad, 1]];
+    var base = (p.unidad === 'porción' || p.porPieza > 0 || /porci[oó]n|banana bread|tarta/i.test(p.nombre)) ? 'porciones' : 'unidades';
+    var lista = [[base, p.unidad, 1]];
+    if (p.porPieza > 0) lista.push(['enteras', p.unidad, p.porPieza]);   // tarta entera = N porciones
+    return lista;
   }
   function opcion(valor, texto) {
     var o = document.createElement('option'); o.value = valor; o.textContent = texto; return o;
   }
 
-  function agregarMerma(destino, sinMotivo) {
+  function agregarMerma(destino, sinMotivo, soloVA) {
     var caja = document.createElement('div'); caja.className = 'aclaracion';
 
     var sel = document.createElement('select'); sel.className = 'producto';
@@ -502,7 +522,8 @@
     var grupos = [['Verdulería', []], ['Por unidad', []], ['Por peso o volumen', []]];
     for (var i = 0; i < estado.productos.length; i++) {
       var p = estado.productos[i];
-      if (sinMotivo && p.planilla !== 'Verdulería') continue;   // compra rápida: por ahora solo verdulería
+      if (soloVA) { if (!p.va) continue; }
+      else if (sinMotivo && p.planilla !== 'Verdulería') continue;   // compra rápida: por ahora solo verdulería
       var g = p.planilla === 'Verdulería' ? 0 : ((p.unidad === 'un' || p.unidad === 'porción') ? 1 : 2);
       grupos[g][1].push(p);
     }
@@ -546,6 +567,7 @@
       if (v === null) { equiv.className = 'equiv mal'; equiv.textContent = 'Escribí solo el número, por ejemplo 350'; return; }
       var mal = rangoMal(p, elegida[1], v);
       if (elegida[1] === 'un' && p.unidad === 'g') equiv.textContent = '≈ ' + miles(v * p.gPieza) + ' g (sin pesar)';
+      else if (elegida[2] > 1 && p.unidad !== 'g' && p.unidad !== 'ml') equiv.textContent = '= ' + String(v).replace('.', ',') + ' porciones';
       else if (p.unidad === 'g' || p.unidad === 'ml') equiv.textContent = '= ' + miles(v) + ' ' + p.unidad;
       if (mal) { equiv.className = 'equiv mal'; equiv.textContent = (equiv.textContent ? equiv.textContent + ' · ' : '') + '¿está bien la cantidad?'; }
     }
@@ -571,7 +593,8 @@
     cant.oninput = refrescar;
     quitar.onclick = function () { caja.parentNode.removeChild(caja); };
     caja.__leer = function () {
-      return { producto: sel.value, texto: cant.value, valor: valor(), unidad: elegida ? elegida[1] : '', motivo: mot.value };
+      var ent = (elegida && elegida[2] > 1 && elegida[1] !== 'g' && elegida[1] !== 'ml') ? cant.value.replace(/\s/g, '') + (cant.value.replace(/\s/g, '') === '1' ? ' entera' : ' enteras') + ' (' + elegida[2] + ' porciones c/u)' : '';
+      return { producto: sel.value, texto: cant.value, valor: valor(), unidad: elegida ? elegida[1] : '', motivo: mot.value, informado: ent };
     };
 
     $(destino || 'mermas').appendChild(caja);
@@ -598,7 +621,7 @@
       if (!sinMotivo && !d.motivo) return { error: 'Elegí por qué se tiró: ' + d.producto + '.' };
       if (vistos[d.producto]) return { error: d.producto + ' está dos veces. Dejá uno solo con el total.' };
       vistos[d.producto] = true;
-      lista.push({ producto: d.producto, cantidad: d.valor, unidad: d.unidad, motivo: d.motivo });
+      lista.push({ producto: d.producto, cantidad: d.valor, unidad: d.unidad, motivo: d.motivo, informado: d.informado || '' });
     }
     if (!lista.length) return { error: 'Cargá al menos un producto.' };
     return { lista: lista };
@@ -645,8 +668,12 @@
   function resumenCompras(m) {
     if (!m || !m.length) return '';
     var partes = [];
-    for (var i = 0; i < m.length; i++) partes.push(m[i].producto + ' ' + cantidadTexto(m[i].cantidad, m[i].unidad));
+    for (var i = 0; i < m.length; i++) partes.push(m[i].producto + ' ' + cantidadTexto(m[i].cantidad, esPorcion(m[i].producto) ? 'porción' : m[i].unidad));
     return partes.join(' · ');
+  }
+  function esPorcion(nombre) {
+    var p = productoPorNombre(nombre);
+    return !!p && p.unidad === 'un' && (p.porPieza > 0 || /porci[oó]n|banana bread|tarta/i.test(p.nombre));
   }
   function fotoCompra(f) {
     msg('compra-msg', 'Preparando la foto…', 'info');
@@ -659,10 +686,10 @@
     });
   }
   // Busca en lo cargado hoy una compra con el mismo producto y la misma cantidad.
-  function compraRepetida(lista) {
+  function compraRepetida(lista, tipo) {
     for (var i = 0; i < (estado.cargas || []).length; i++) {
       var c = estado.cargas[i];
-      if (c.tipo !== 'Compra') continue;
+      if (c.tipo !== (tipo || 'Compra')) continue;
       for (var j = 0; j < (c.compras || []).length; j++) {
         for (var k = 0; k < lista.length; k++) {
           var p = productoPorNombre(lista[k].producto);
@@ -732,6 +759,49 @@
       uid: estado.uid, items: a.lista, lugar: $('compra-lugar').value, importe: importe,
       imagen: estado.fotoCompra || '', mime: estado.mimeCompra || ''
     });
+  };
+
+  /* ---------- Llegó de Villa Allende ---------- */
+  $('b-va').onclick = function () {
+    msg('inicio-msg', ''); msg('va-msg', '');
+    estado.uid = 'v' + new Date().getTime() + '_' + Math.floor(Math.random() * 1e6);
+    $('llegadas').innerHTML = ''; $('va-nota').value = '';
+    agregarMerma('llegadas', true, true);
+    mostrar('v-va');
+  };
+  $('b-otra-va').onclick = function () { agregarMerma('llegadas', true, true); };
+  $('b-va-cancelar').onclick = function () { if (!estado.subiendo) { msg('va-msg', ''); mostrar('v-inicio'); } };
+
+  $('b-va-ok').onclick = function () {
+    if (estado.subiendo) return;
+    var a = leerMermas('llegadas', true);
+    if (a.error) { msg('va-msg', a.error); return; }
+    var rep = compraRepetida(a.lista, 'Villa Allende');
+    if (rep && estado.avisoVA !== estado.uid) {
+      estado.avisoVA = estado.uid;
+      msg('va-msg', 'Hoy a las ' + rep.hora + ' ya se cargó ' + rep.texto + '. Si es otro envío, tocá "Guardar lo que llegó" de nuevo.', 'info');
+      return;
+    }
+
+    estado.subiendo = true;
+    $('b-va-ok').disabled = true; $('b-va-ok').textContent = 'Guardando…';
+    $('b-va-cancelar').disabled = true;
+    msg('va-msg', 'Guardando…', 'info');
+    function soltar() {
+      estado.subiendo = false;
+      $('b-va-ok').disabled = false; $('b-va-ok').textContent = 'Guardar lo que llegó';
+      $('b-va-cancelar').disabled = false;
+    }
+    servidor(function (r) {
+      soltar(); msg('va-msg', '');
+      $('ok-titulo').textContent = 'Llegada de Villa Allende guardada';
+      $('ok-detalle').textContent = r.hora + ' · ' + resumenCompras(r.llegadas);
+      pintarCargas(r.cargas || []);
+      mostrar('v-ok');
+    }, function (t) {
+      soltar();
+      msg('va-msg', 'No se guardó: ' + t + ' Tocá "Guardar lo que llegó" para reintentar.');
+    }).registrarVillaAllende(estado.pin, { uid: estado.uid, items: a.lista, nota: $('va-nota').value });
   };
 
   /* ---------- Arranque ---------- */
