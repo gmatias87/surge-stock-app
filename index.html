@@ -39,6 +39,7 @@
   .btn.sec { background: #fff; color: #2b2420; border: 2px solid #cfc5ba; font-weight: 600; }
   .btn.verde { background: #2e7d4f; }
   .btn.oscuro { background: #2b2420; }
+  .btn.casa { background: #8a5a2b; }
   #compra-foto { width: 100%; max-height: 30vh; object-fit: contain; background: #2b2420; border-radius: 14px; margin-top: 8px; display: block; }
   #compra-importe, #b-compra-foto { margin-top: 8px; }
   .aclaracion .motivo { margin-top: 8px; }
@@ -132,6 +133,8 @@
   <p class="suave centro">Algo que se tiró, se rompió o venció.</p>
   <p><button id="b-va" class="btn grande verde">🥐 Llegó de Villa Allende</button></p>
   <p class="suave centro">Chipa, scones, cookies, tartas, budines y todo lo que mandan de Villa Allende.</p>
+  <p><button id="b-casa" class="btn grande casa">🧑‍🍳 Hecho en casa</button></p>
+  <p class="suave centro">Tandas que se hacen en la cocina: frostings, toffee, almíbar, praliné, coulis.</p>
   <p><button id="b-compra" class="btn grande sec">🛒 Compra rápida</button></p>
   <p class="suave centro">Fruta o verdura que se salió a comprar cerca, sin remito.</p>
   <div id="inicio-msg" class="msg"></div>
@@ -221,6 +224,21 @@
   <button id="b-va-cancelar" class="btn sec">Cancelar</button>
 </div>
 
+<!-- Hecho en casa -->
+<div id="v-casa" class="vista">
+  <h2>¿Qué se hizo en la cocina?</h2>
+  <p class="suave">Elegí la preparación y cuántas tandas salieron. Si salió media tanda, poné 0,5.</p>
+  <div id="tandas"></div>
+  <button id="b-otra-casa" class="btn sec">+ Agregar otra preparación</button>
+
+  <h2>Nota <span class="suave">(opcional)</span></h2>
+  <textarea id="casa-nota" rows="2" maxlength="500" placeholder="Ej.: salió más líquido, se usó menos azúcar"></textarea>
+
+  <div id="casa-msg" class="msg"></div>
+  <p><button id="b-casa-ok" class="btn verde">Guardar lo que se hizo</button></p>
+  <button id="b-casa-cancelar" class="btn sec">Cancelar</button>
+</div>
+
 <!-- Listo -->
 <div id="v-ok" class="vista">
   <div class="tilde">✔</div>
@@ -280,7 +298,7 @@
    llama al Apps Script por POST (sin cookies, así no le afectan las cuentas de Google del celular). */
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbzkwvpY3i4M0tNuI0MKOp3M6XHKh1kEuW3S6skouOnQwf_yeaylRROAGgF8H8vwVKJb_A/exec';
-  var FUNCIONES = ['iniciar', 'cargasDeHoy', 'subirRemito', 'reportarMerma', 'registrarCompra', 'registrarVillaAllende', 'verStock', 'avisarDiferencia'];
+  var FUNCIONES = ['iniciar', 'cargasDeHoy', 'subirRemito', 'reportarMerma', 'registrarCompra', 'registrarVillaAllende', 'verStock', 'avisarDiferencia', 'registrarHechoEnCasa'];
   function llamar(fn, args, ok, mal) {
     fetch(API, { method: 'POST', credentials: 'omit', redirect: 'follow',
                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -383,10 +401,10 @@
     for (var i = 0; i < lista.length; i++) {
       var c = lista[i];
       var d = document.createElement('div'); d.className = 'carga';
-      var b = document.createElement('b'); b.textContent = c.hora + ' · ' + (c.tipo === 'Merma' || c.tipo === 'Compra' ? c.tipo : (c.tipo === 'Villa Allende' ? 'Llegó de Villa Allende' : 'Remito · ' + nombreProveedor(c)));
+      var b = document.createElement('b'); b.textContent = c.hora + ' · ' + (c.tipo === 'Merma' || c.tipo === 'Compra' ? c.tipo : (c.tipo === 'Villa Allende' ? 'Llegó de Villa Allende' : (c.tipo === 'Hecho en casa' ? 'Hecho en casa' : 'Remito · ' + nombreProveedor(c))));
       d.appendChild(b);
       var det = document.createElement('div'); det.className = 'suave';
-      det.textContent = c.tipo === 'Merma' ? resumenMermas(c.mermas) : ((c.tipo === 'Compra' || c.tipo === 'Villa Allende') ? resumenCompras(c.compras) : ((c.aclaraciones && c.aclaraciones.length) ? resumenAclaraciones(c.aclaraciones) : 'Foto subida'));
+      det.textContent = c.tipo === 'Merma' ? resumenMermas(c.mermas) : (c.tipo === 'Hecho en casa' ? resumenTandas(c.compras) : (c.tipo === 'Compra' || c.tipo === 'Villa Allende') ? resumenCompras(c.compras) : ((c.aclaraciones && c.aclaraciones.length) ? resumenAclaraciones(c.aclaraciones) : 'Foto subida'));
       d.appendChild(det);
       cont.appendChild(d);
     }
@@ -936,6 +954,125 @@
       soltar();
       msg('va-msg', 'No se guardó: ' + t + ' Tocá "Guardar lo que llegó" para reintentar.');
     }).registrarVillaAllende(estado.pin, { uid: estado.uid, items: a.lista, nota: $('va-nota').value });
+  };
+
+  /* ---------- Hecho en casa ---------- */
+  function tandasTexto(n) { return String(n).replace('.', ',') + (Number(n) === 1 ? ' tanda' : ' tandas'); }
+  function resumenTandas(m) {
+    if (!m || !m.length) return '';
+    var partes = [];
+    for (var i = 0; i < m.length; i++) partes.push(m[i].producto + ' ' + tandasTexto(m[i].cantidad));
+    return partes.join(' · ');
+  }
+  function agregarTanda() {
+    var caja = document.createElement('div'); caja.className = 'aclaracion';
+    var sel = document.createElement('select'); sel.className = 'producto';
+    sel.appendChild(opcion('', '¿Qué se hizo?'));
+    for (var i = 0; i < estado.productos.length; i++) {
+      if (estado.productos[i].casa) sel.appendChild(opcion(estado.productos[i].nombre, estado.productos[i].nombre));
+    }
+    caja.appendChild(sel);
+    var fila = document.createElement('div'); fila.className = 'fila';
+    var cant = document.createElement('input');
+    cant.className = 'peso'; cant.type = 'text'; cant.setAttribute('inputmode', 'decimal'); cant.placeholder = 'Tandas';
+    fila.appendChild(cant);
+    var uni = document.createElement('div'); uni.className = 'unidad'; uni.textContent = 'tandas';
+    fila.appendChild(uni);
+    var quitar = document.createElement('button'); quitar.type = 'button'; quitar.className = 'quitar'; quitar.textContent = '✕';
+    quitar.setAttribute('aria-label', 'Quitar');
+    fila.appendChild(quitar);
+    caja.appendChild(fila);
+    var equiv = document.createElement('div'); equiv.className = 'equiv';
+    caja.appendChild(equiv);
+    function valor() {
+      var t = cant.value.replace(/\s/g, '').replace(',', '.');
+      if (!/^\d+(\.\d+)?$/.test(t)) return null;
+      return Math.round(parseFloat(t) * 100) / 100;
+    }
+    function refrescar() {
+      var p = productoPorNombre(sel.value), v = valor();
+      equiv.className = 'equiv'; equiv.textContent = '';
+      if (cant.value === '' || !p) return;
+      if (v === null) { equiv.className = 'equiv mal'; equiv.textContent = 'Escribí solo el número, por ejemplo 1 o 0,5'; return; }
+      if (v < 0.25 || v > 20) { equiv.className = 'equiv mal'; equiv.textContent = '¿está bien la cantidad de tandas?'; return; }
+      if (p.rinde > 0) equiv.textContent = '≈ ' + miles(v * p.rinde) + ' ' + p.unidad;
+    }
+    sel.onchange = refrescar; cant.oninput = refrescar;
+    quitar.onclick = function () { caja.parentNode.removeChild(caja); };
+    caja.__leer = function () { return { producto: sel.value, texto: cant.value, valor: valor() }; };
+    $('tandas').appendChild(caja);
+  }
+  function leerTandas() {
+    var cajas = $('tandas').querySelectorAll('.aclaracion');
+    var lista = [], vistos = {};
+    for (var i = 0; i < cajas.length; i++) {
+      var d = cajas[i].__leer();
+      if (!d.producto && d.texto === '') continue;
+      if (!d.producto) return { error: 'Elegí qué se hizo.' };
+      if (d.valor === null) return { error: 'Faltan las tandas de ' + d.producto + '.' };
+      if (d.valor < 0.25 || d.valor > 20) return { error: 'Revisá las tandas de ' + d.producto + '.' };
+      if (vistos[d.producto]) return { error: d.producto + ' está dos veces. Dejá uno solo con el total.' };
+      vistos[d.producto] = true;
+      lista.push({ producto: d.producto, tandas: d.valor });
+    }
+    if (!lista.length) return { error: 'Cargá al menos una preparación.' };
+    return { lista: lista };
+  }
+  function tandaRepetida(lista) {
+    for (var i = 0; i < (estado.cargas || []).length; i++) {
+      var c = estado.cargas[i];
+      if (c.tipo !== 'Hecho en casa') continue;
+      for (var j = 0; j < (c.compras || []).length; j++) {
+        for (var k = 0; k < lista.length; k++) {
+          if (c.compras[j].producto === lista[k].producto && Number(c.compras[j].cantidad) === lista[k].tandas) {
+            return { hora: c.hora, texto: c.compras[j].producto + ' ' + tandasTexto(lista[k].tandas) };
+          }
+        }
+      }
+    }
+    return null;
+  }
+  $('b-casa').onclick = function () {
+    msg('inicio-msg', ''); msg('casa-msg', '');
+    var hay = false;
+    for (var i = 0; i < estado.productos.length; i++) if (estado.productos[i].casa) hay = true;
+    if (!hay) { msg('inicio-msg', 'Todavía no hay preparaciones cargadas. Probá de nuevo en unos minutos.'); return; }
+    estado.uid = 'h' + new Date().getTime() + '_' + Math.floor(Math.random() * 1e6);
+    $('tandas').innerHTML = ''; $('casa-nota').value = '';
+    agregarTanda();
+    mostrar('v-casa');
+  };
+  $('b-otra-casa').onclick = function () { agregarTanda(); };
+  $('b-casa-cancelar').onclick = function () { if (!estado.subiendo) { msg('casa-msg', ''); mostrar('v-inicio'); } };
+  $('b-casa-ok').onclick = function () {
+    if (estado.subiendo) return;
+    var a = leerTandas();
+    if (a.error) { msg('casa-msg', a.error); return; }
+    var rep = tandaRepetida(a.lista);
+    if (rep && estado.avisoCasa !== estado.uid) {
+      estado.avisoCasa = estado.uid;
+      msg('casa-msg', 'Hoy a las ' + rep.hora + ' ya se cargó ' + rep.texto + '. Si es otra tanda, tocá "Guardar lo que se hizo" de nuevo.', 'info');
+      return;
+    }
+    estado.subiendo = true;
+    $('b-casa-ok').disabled = true; $('b-casa-ok').textContent = 'Guardando…';
+    $('b-casa-cancelar').disabled = true;
+    msg('casa-msg', 'Guardando…', 'info');
+    function soltar() {
+      estado.subiendo = false;
+      $('b-casa-ok').disabled = false; $('b-casa-ok').textContent = 'Guardar lo que se hizo';
+      $('b-casa-cancelar').disabled = false;
+    }
+    servidor(function (r) {
+      soltar(); msg('casa-msg', '');
+      $('ok-titulo').textContent = 'Producción guardada';
+      $('ok-detalle').textContent = r.hora + ' · ' + resumenTandas(r.tandas);
+      pintarCargas(r.cargas || []);
+      mostrar('v-ok');
+    }, function (t) {
+      soltar();
+      msg('casa-msg', 'No se guardó: ' + t + ' Tocá "Guardar lo que se hizo" para reintentar.');
+    }).registrarHechoEnCasa(estado.pin, { uid: estado.uid, items: a.lista, nota: $('casa-nota').value });
   };
 
   /* ---------- Ver stock ---------- */
