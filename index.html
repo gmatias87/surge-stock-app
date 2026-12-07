@@ -227,7 +227,7 @@
 <!-- Hecho en casa -->
 <div id="v-casa" class="vista">
   <h2>¿Qué se hizo en la cocina?</h2>
-  <p class="suave">Elegí la preparación y cuántas tandas salieron. Si salió media tanda, poné 0,5.</p>
+  <p class="suave">Elegí la preparación y cuánto salió: en gramos (pesalo) o en tandas.</p>
   <div id="tandas"></div>
   <button id="b-otra-casa" class="btn sec">+ Agregar otra preparación</button>
 
@@ -957,11 +957,14 @@
   };
 
   /* ---------- Hecho en casa ---------- */
-  function tandasTexto(n) { return String(n).replace('.', ',') + (Number(n) === 1 ? ' tanda' : ' tandas'); }
+  function tandasTexto(n, unidad) {
+    if (unidad === 'g' || unidad === 'ml') return miles(n) + ' ' + unidad;
+    return String(n).replace('.', ',') + (Number(n) === 1 ? ' tanda' : ' tandas');
+  }
   function resumenTandas(m) {
     if (!m || !m.length) return '';
     var partes = [];
-    for (var i = 0; i < m.length; i++) partes.push(m[i].producto + ' ' + tandasTexto(m[i].cantidad));
+    for (var i = 0; i < m.length; i++) partes.push(m[i].producto + ' ' + tandasTexto(m[i].cantidad, m[i].unidad));
     return partes.join(' · ');
   }
   function agregarTanda() {
@@ -974,9 +977,21 @@
     caja.appendChild(sel);
     var fila = document.createElement('div'); fila.className = 'fila';
     var cant = document.createElement('input');
-    cant.className = 'peso'; cant.type = 'text'; cant.setAttribute('inputmode', 'decimal'); cant.placeholder = 'Tandas';
+    cant.className = 'peso'; cant.type = 'text'; cant.setAttribute('inputmode', 'decimal'); cant.placeholder = 'Cantidad';
     fila.appendChild(cant);
-    var uni = document.createElement('div'); uni.className = 'unidad'; uni.textContent = 'tandas';
+    var uni = document.createElement('div'); uni.className = 'unidad';
+    var UNIDADES = [['g', 'g', 1], ['kg', 'g', 1000], ['tandas', 'tanda', 1]];
+    var elegida = UNIDADES[0];
+    UNIDADES.forEach(function (u, n) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = u[0]; b.className = n === 0 ? 'on' : '';
+      b.onclick = function () {
+        elegida = u;
+        var bs = uni.querySelectorAll('button');
+        for (var q = 0; q < bs.length; q++) bs[q].className = bs[q] === b ? 'on' : '';
+        refrescar();
+      };
+      uni.appendChild(b);
+    });
     fila.appendChild(uni);
     var quitar = document.createElement('button'); quitar.type = 'button'; quitar.className = 'quitar'; quitar.textContent = '✕';
     quitar.setAttribute('aria-label', 'Quitar');
@@ -987,20 +1002,24 @@
     function valor() {
       var t = cant.value.replace(/\s/g, '').replace(',', '.');
       if (!/^\d+(\.\d+)?$/.test(t)) return null;
-      return Math.round(parseFloat(t) * 100) / 100;
+      return Math.round(parseFloat(t) * elegida[2] * 100) / 100;
     }
     function refrescar() {
       var p = productoPorNombre(sel.value), v = valor();
       equiv.className = 'equiv'; equiv.textContent = '';
       if (cant.value === '' || !p) return;
-      if (v === null) { equiv.className = 'equiv mal'; equiv.textContent = 'Escribí solo el número, por ejemplo 1 o 0,5'; return; }
-      if (v < 0.25 || v > 20) { equiv.className = 'equiv mal'; equiv.textContent = '¿está bien la cantidad de tandas?'; return; }
-      if (p.rinde > 0) equiv.textContent = '≈ ' + miles(v * p.rinde) + ' ' + p.unidad;
+      if (v === null) { equiv.className = 'equiv mal'; equiv.textContent = 'Escribí solo el número, por ejemplo 350'; return; }
+      if (fueraDeRango(elegida[1], v)) { equiv.className = 'equiv mal'; equiv.textContent = '¿está bien la cantidad?'; return; }
+      if (elegida[1] === 'tanda' && p.rinde > 0) equiv.textContent = '≈ ' + miles(v * p.rinde) + ' g';
+      else if (elegida[2] > 1) equiv.textContent = '= ' + miles(v) + ' g';
     }
     sel.onchange = refrescar; cant.oninput = refrescar;
     quitar.onclick = function () { caja.parentNode.removeChild(caja); };
-    caja.__leer = function () { return { producto: sel.value, texto: cant.value, valor: valor() }; };
+    caja.__leer = function () { return { producto: sel.value, texto: cant.value, valor: valor(), unidad: elegida[1] }; };
     $('tandas').appendChild(caja);
+  }
+  function fueraDeRango(unidad, v) {
+    return unidad === 'tanda' ? (v < 0.25 || v > 20) : (v < 5 || v > 20000);
   }
   function leerTandas() {
     var cajas = $('tandas').querySelectorAll('.aclaracion');
@@ -1009,11 +1028,11 @@
       var d = cajas[i].__leer();
       if (!d.producto && d.texto === '') continue;
       if (!d.producto) return { error: 'Elegí qué se hizo.' };
-      if (d.valor === null) return { error: 'Faltan las tandas de ' + d.producto + '.' };
-      if (d.valor < 0.25 || d.valor > 20) return { error: 'Revisá las tandas de ' + d.producto + '.' };
+      if (d.valor === null) return { error: 'Falta la cantidad de ' + d.producto + '.' };
+      if (fueraDeRango(d.unidad, d.valor)) return { error: 'Revisá la cantidad de ' + d.producto + '.' };
       if (vistos[d.producto]) return { error: d.producto + ' está dos veces. Dejá uno solo con el total.' };
       vistos[d.producto] = true;
-      lista.push({ producto: d.producto, tandas: d.valor });
+      lista.push({ producto: d.producto, cantidad: d.valor, unidad: d.unidad });
     }
     if (!lista.length) return { error: 'Cargá al menos una preparación.' };
     return { lista: lista };
@@ -1024,8 +1043,8 @@
       if (c.tipo !== 'Hecho en casa') continue;
       for (var j = 0; j < (c.compras || []).length; j++) {
         for (var k = 0; k < lista.length; k++) {
-          if (c.compras[j].producto === lista[k].producto && Number(c.compras[j].cantidad) === lista[k].tandas) {
-            return { hora: c.hora, texto: c.compras[j].producto + ' ' + tandasTexto(lista[k].tandas) };
+          if (c.compras[j].producto === lista[k].producto && Number(c.compras[j].cantidad) === lista[k].cantidad) {
+            return { hora: c.hora, texto: c.compras[j].producto + ' ' + tandasTexto(lista[k].cantidad, lista[k].unidad) };
           }
         }
       }
