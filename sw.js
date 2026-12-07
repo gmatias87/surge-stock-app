@@ -1,5 +1,6 @@
 // Service worker mínimo: no guarda nada en caché, solo deja pasar los pedidos a la red.
 // v2 (28/11/2026): la pantalla de la app vive en esta página y habla con Apps Script por POST.
+// v3 (07/12/2026): pantalla "Ver stock".
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', function () {});

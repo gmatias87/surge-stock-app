@@ -74,6 +74,37 @@
   .oculto { display: none !important; }
   .btn.prov { padding: 26px 16px; font-size: 22px; margin-top: 12px; }
   .btn.prov.otro { background: #fff; color: #2b2420; border: 2px dashed #cfc5ba; font-weight: 600; }
+  /* Ver stock */
+  #b-stock { display: block; width: 100%; text-align: left; background: #fff; color: #2b2420; border: 2px solid #cfc5ba; border-radius: 16px; padding: 14px 16px; }
+  #b-stock .tit { display: flex; justify-content: space-between; align-items: center; font-size: 21px; font-weight: 700; }
+  #b-stock .falta { font-size: 15px; color: #6b6058; margin-top: 8px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .chip { border-radius: 10px; padding: 4px 10px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .e-rojo { background: #fbe3dc; color: #8f2a10; }
+  .e-amarillo { background: #fbecc8; color: #6e4300; }
+  .e-revisar { background: #e8e1d8; color: #4f4640; }
+  .e-ok { background: #dcefe3; color: #1f5e3a; }
+  .hoy { background: #e3eef8; color: #1d4f7a; border-radius: 8px; padding: 2px 8px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .cuadros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .cuadro { border-radius: 14px; padding: 12px 6px; text-align: center; }
+  .cuadro b { display: block; font-size: 32px; line-height: 1; }
+  .cuadro span { font-size: 15px; font-weight: 600; }
+  .sector { display: flex; justify-content: space-between; align-items: baseline; margin: 20px 0 8px; }
+  .sector h2 { margin: 0; font-size: 19px; }
+  .sector span { font-size: 14px; color: #6b6058; }
+  .item { display: block; width: 100%; text-align: left; background: #fff; color: inherit; border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; font-weight: 400; }
+  .item .l1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .item .l1 b { font-size: 18px; }
+  .item .l2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 15px; color: #6b6058; margin: 6px 0; }
+  .nivel { height: 8px; background: #ece5dc; border-radius: 4px; overflow: hidden; }
+  .nivel div { height: 8px; border-radius: 4px; }
+  .ficha { background: #fff; border-radius: 16px; padding: 16px; }
+  .ficha .num { font-size: 40px; font-weight: 700; line-height: 1.1; margin: 6px 0; }
+  .ficha .l1 { display: flex; justify-content: space-between; align-items: center; }
+  #dif-form { background: #fff; border-radius: 16px; padding: 16px; border: 2px solid #b8532a; margin-top: 14px; }
+  #dif-form .fila { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+  #dif-form .fila input { flex: 1 1 auto; min-width: 0; font-size: 22px; }
+  #dif-nota { margin: 8px 0; }
 </style>
 </head>
 <body>
@@ -90,6 +121,11 @@
 
 <!-- Inicio -->
 <div id="v-inicio" class="vista">
+  <button id="b-stock" type="button">
+    <span class="tit"><span>📊 Ver stock</span><span aria-hidden="true">›</span></span>
+    <span id="stock-chips" class="chips"><span class="suave">Cargando el stock…</span></span>
+    <span id="stock-falta" class="falta oculto"></span>
+  </button>
   <p><button id="b-remito" class="btn grande">📷 Cargar remito</button></p>
   <p class="suave centro">Sacale una foto al remito o la factura apenas llega el pedido.</p>
   <p><button id="b-merma" class="btn grande oscuro">🗑 Reportar merma</button></p>
@@ -193,6 +229,50 @@
   <p><button id="b-listo" class="btn">Listo</button></p>
 </div>
 
+<!-- Ver stock -->
+<div id="v-stock" class="vista">
+  <p class="suave" id="stock-fecha"></p>
+  <div class="cuadros">
+    <div class="cuadro e-rojo"><b id="n-rojo">0</b><span>Sin stock</span></div>
+    <div class="cuadro e-amarillo"><b id="n-amarillo">0</b><span>Por faltar</span></div>
+    <div class="cuadro e-revisar"><b id="n-revisar">0</b><span>Revisar</span></div>
+  </div>
+  <p><button id="b-solo" class="btn sec">Ver solo lo que falta</button></p>
+  <div id="stock-msg" class="msg"></div>
+  <div id="stock-lista"></div>
+  <p class="suave centro">Es un cálculo aproximado. Lo cargado hoy en la app se marca en azul y se suma esta noche.</p>
+  <p><button id="b-stock-volver" class="btn sec">Volver</button></p>
+</div>
+
+<!-- Detalle de un ítem -->
+<div id="v-item" class="vista">
+  <div class="ficha">
+    <div class="l1"><b id="it-nombre" style="font-size:22px"></b><span id="it-estado" class="chip"></span></div>
+    <div class="suave" id="it-sector"></div>
+    <div class="num" id="it-num"></div>
+    <div class="suave" id="it-ideal"></div>
+    <div class="nivel" style="height:10px;margin:10px 0"><div id="it-barra" style="height:10px"></div></div>
+    <div class="suave" id="it-conteo"></div>
+    <div id="it-hoy" style="margin-top:8px"></div>
+  </div>
+  <div id="dif-abrir">
+    <p><button id="b-dif" class="btn sec">¿No coincide con lo que hay?</button></p>
+    <p class="suave centro">Si ves otra cantidad, avisá. Nos sirve para ajustar el cálculo.</p>
+  </div>
+  <div id="dif-form" class="oculto">
+    <label for="dif-cant"><b>¿Cuánto hay, más o menos?</b></label>
+    <div class="fila">
+      <input id="dif-cant" type="text" inputmode="decimal" placeholder="Ej.: 2,5">
+      <div id="dif-unidad" class="unidad"></div>
+    </div>
+    <button id="b-dif-nohay" class="btn sec">No hay nada</button>
+    <input id="dif-nota" type="text" maxlength="300" placeholder="Nota (opcional)">
+    <button id="b-dif-ok" class="btn verde">Avisar</button>
+  </div>
+  <div id="dif-msg" class="msg"></div>
+  <p><button id="b-item-volver" class="btn sec">Volver</button></p>
+</div>
+
 <input id="camara" type="file" accept="image/*" capture="environment" class="oculto">
 
 <script>
@@ -200,7 +280,7 @@
    llama al Apps Script por POST (sin cookies, así no le afectan las cuentas de Google del celular). */
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbzkwvpY3i4M0tNuI0MKOp3M6XHKh1kEuW3S6skouOnQwf_yeaylRROAGgF8H8vwVKJb_A/exec';
-  var FUNCIONES = ['iniciar', 'cargasDeHoy', 'subirRemito', 'reportarMerma', 'registrarCompra', 'registrarVillaAllende'];
+  var FUNCIONES = ['iniciar', 'cargasDeHoy', 'subirRemito', 'reportarMerma', 'registrarCompra', 'registrarVillaAllende', 'verStock', 'avisarDiferencia'];
   function llamar(fn, args, ok, mal) {
     fetch(API, { method: 'POST', credentials: 'omit', redirect: 'follow',
                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -278,6 +358,7 @@
       msg('pin-msg', '');
       pintarCargas(r.cargas || []);
       mostrar('v-inicio');
+      cargarStock();
     }, function (t) {
       $('pin-ok').disabled = false;
       mostrar('v-pin'); msg('pin-msg', t);
@@ -856,6 +937,176 @@
       msg('va-msg', 'No se guardó: ' + t + ' Tocá "Guardar lo que llegó" para reintentar.');
     }).registrarVillaAllende(estado.pin, { uid: estado.uid, items: a.lista, nota: $('va-nota').value });
   };
+
+  /* ---------- Ver stock ---------- */
+  var ESTADOS = { rojo: ['Sin stock', '#b3361a', 0], amarillo: ['Por faltar', '#c98a12', 1], revisar: ['Revisar', '#a39a92', 2], ok: ['OK', '#2e7d4f', 3] };
+  var stock = { datos: null, solo: false, item: null, unidad: null, pedido: 0, enviando: false };
+
+  function coma(n, dec) { return String(Math.round(n * Math.pow(10, dec)) / Math.pow(10, dec)).replace('.', ','); }
+  // Cantidad en la unidad de la planilla a texto para leer: 1200 g -> "1,2 kg".
+  function cant(n, unidad) {
+    if (n === null || n === undefined || n === '') return '';
+    if (unidad === 'g') return n >= 1000 ? coma(n / 1000, n >= 10000 ? 0 : 1) + ' kg' : coma(n, 0) + ' g';
+    if (unidad === 'ml') return n >= 1000 ? coma(n / 1000, 1) + ' L' : coma(n, 0) + ' ml';
+    if (unidad === 'porción') return coma(n, 1) + ' porc.';
+    return coma(n, 1) + ' ' + (unidad || 'un');
+  }
+  // Lo cargado hoy en la app para un ítem: "+1 kg hoy", "−200 g hoy".
+  function hoyDe(nombre) {
+    var mas = 0, menos = 0, unidad = '';
+    for (var i = 0; i < (estado.cargas || []).length; i++) {
+      var c = estado.cargas[i];
+      var entra = (c.tipo === 'Compra' || c.tipo === 'Villa Allende') ? (c.compras || []) : [];
+      var sale = c.tipo === 'Merma' ? (c.mermas || []) : [];
+      for (var j = 0; j < entra.length; j++) if (entra[j].producto === nombre) { mas += Number(entra[j].cantidad) || 0; unidad = entra[j].unidad; }
+      for (var k = 0; k < sale.length; k++) if (sale[k].producto === nombre) { menos += Number(sale[k].cantidad) || 0; unidad = sale[k].unidad; }
+    }
+    var partes = [];
+    if (mas) partes.push('+' + cant(mas, unidad) + ' hoy');
+    if (menos) partes.push('−' + cant(menos, unidad) + ' hoy');
+    return partes.join(' · ');
+  }
+  function linea(it) {
+    if (it.estado === 'revisar') return it.nota || 'Revisar';
+    return 'Hay ' + cant(it.stock, it.unidad) + (it.ideal ? ' · ideal ' + cant(it.ideal, it.unidad) : '');
+  }
+  function porcentaje(it) {
+    if (it.stock === null || !it.ideal) return it.stock > 0 ? 100 : 0;
+    return Math.max(0, Math.min(100, Math.round(it.stock / it.ideal * 100)));
+  }
+  function chip(clase, texto) { var s = document.createElement('span'); s.className = 'chip e-' + clase; s.textContent = texto; return s; }
+
+  function cargarStock(alAbrir) {
+    var pedido = ++stock.pedido;
+    servidor(function (r) {
+      if (pedido !== stock.pedido) return;
+      stock.datos = r; pintarTarjeta(); pintarStock();
+    }, function (t) {
+      if (pedido !== stock.pedido) return;
+      if (!stock.datos) { $('stock-chips').innerHTML = ''; var s = document.createElement('span'); s.className = 'suave'; s.textContent = 'No se pudo leer el stock. Tocá para reintentar.'; $('stock-chips').appendChild(s); }
+      if (alAbrir) msg('stock-msg', 'No se pudo actualizar: ' + t);
+    }).verStock(estado.pin);
+  }
+  function pintarTarjeta() {
+    var r = stock.datos.resumen, cont = $('stock-chips');
+    cont.innerHTML = '';
+    if (r.rojo) cont.appendChild(chip('rojo', r.rojo + ' sin stock'));
+    if (r.amarillo) cont.appendChild(chip('amarillo', r.amarillo + ' por faltar'));
+    if (r.revisar) cont.appendChild(chip('revisar', r.revisar + ' revisar'));
+    if (!r.rojo && !r.amarillo && !r.revisar) cont.appendChild(chip('ok', 'Todo bien'));
+    var faltan = [];
+    for (var i = 0; i < stock.datos.items.length; i++) if (stock.datos.items[i].estado === 'rojo') faltan.push(stock.datos.items[i].n);
+    var f = $('stock-falta');
+    f.className = faltan.length ? 'falta' : 'falta oculto';
+    f.textContent = faltan.length ? 'Faltan: ' + faltan.slice(0, 4).join(', ') + (faltan.length > 4 ? ' y ' + (faltan.length - 4) + ' más' : '') : '';
+  }
+  function pintarStock() {
+    if (!stock.datos) return;
+    var d = stock.datos, r = d.resumen;
+    $('n-rojo').textContent = r.rojo; $('n-amarillo').textContent = r.amarillo; $('n-revisar').textContent = r.revisar;
+    $('stock-fecha').textContent = 'Leído ' + d.leido + (d.ventaHasta ? ' · ventas cargadas hasta el ' + d.ventaHasta : '');
+    $('b-solo').textContent = stock.solo ? 'Ver todo el stock' : 'Ver solo lo que falta';
+    $('b-solo').className = 'btn ' + (stock.solo ? 'oscuro' : 'sec');
+    msg('stock-msg', (d.avisos && d.avisos.length) ? d.avisos.join(' ') : '', 'info');
+
+    var sectores = [], porSector = {};
+    for (var i = 0; i < d.items.length; i++) {
+      var it = d.items[i];
+      if (!porSector[it.sector]) { porSector[it.sector] = { nombre: it.sector, items: [], mirar: 0 }; sectores.push(porSector[it.sector]); }
+      if (it.estado !== 'ok') porSector[it.sector].mirar++;
+      if (!stock.solo || it.estado !== 'ok') porSector[it.sector].items.push(it);
+    }
+    var cont = $('stock-lista'); cont.innerHTML = '';
+    var hay = false;
+    for (var s = 0; s < sectores.length; s++) {
+      var sec = sectores[s];
+      if (!sec.items.length) continue;
+      hay = true;
+      sec.items.sort(function (a, b) { return ESTADOS[a.estado][2] - ESTADOS[b.estado][2]; });
+      var cab = document.createElement('div'); cab.className = 'sector';
+      var h = document.createElement('h2'); h.textContent = sec.nombre; cab.appendChild(h);
+      var sp = document.createElement('span'); sp.textContent = sec.mirar ? sec.mirar + ' para mirar' : 'Todo bien'; cab.appendChild(sp);
+      cont.appendChild(cab);
+      for (var k = 0; k < sec.items.length; k++) cont.appendChild(filaItem(sec.items[k]));
+    }
+    if (!hay) { var p = document.createElement('p'); p.className = 'suave centro'; p.textContent = 'No falta nada.'; cont.appendChild(p); }
+  }
+  function filaItem(it) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'item';
+    var l1 = document.createElement('div'); l1.className = 'l1';
+    var n = document.createElement('b'); n.textContent = it.n; l1.appendChild(n);
+    l1.appendChild(chip(it.estado, ESTADOS[it.estado][0]));
+    var l2 = document.createElement('div'); l2.className = 'l2';
+    var t = document.createElement('span'); t.textContent = linea(it); l2.appendChild(t);
+    var hoy = hoyDe(it.n);
+    if (hoy) { var hs = document.createElement('span'); hs.className = 'hoy'; hs.textContent = hoy; l2.appendChild(hs); }
+    var niv = document.createElement('div'); niv.className = 'nivel';
+    var barra = document.createElement('div'); barra.style.background = ESTADOS[it.estado][1]; barra.style.width = Math.max(porcentaje(it), it.estado === 'ok' ? 0 : 3) + '%';
+    niv.appendChild(barra);
+    b.appendChild(l1); b.appendChild(l2); b.appendChild(niv);
+    b.onclick = function () { abrirItem(it); };
+    return b;
+  }
+
+  $('b-stock').onclick = function () { stock.solo = false; pintarStock(); mostrar('v-stock'); cargarStock(true); };
+  $('b-solo').onclick = function () { stock.solo = !stock.solo; pintarStock(); };
+  $('b-stock-volver').onclick = function () { mostrar('v-inicio'); };
+
+  /* ---------- Detalle y "no coincide" ---------- */
+  function abrirItem(it) {
+    stock.item = it;
+    $('it-nombre').textContent = it.n; $('it-sector').textContent = it.sector;
+    $('it-estado').className = 'chip e-' + it.estado; $('it-estado').textContent = ESTADOS[it.estado][0];
+    $('it-num').textContent = it.estado === 'revisar' ? 'Sin dato' : cant(it.stock, it.unidad);
+    $('it-ideal').textContent = it.estado === 'revisar' ? (it.nota || '') :
+      (it.ideal ? 'Stock ideal ' + cant(it.ideal, it.unidad) + ' · queda el ' + Math.round(it.stock / it.ideal * 100) + ' %' : 'Sin stock ideal cargado: solo avisa cuando llega a 0.');
+    $('it-barra').style.background = ESTADOS[it.estado][1]; $('it-barra').style.width = porcentaje(it) + '%';
+    $('it-conteo').textContent = it.conteo ? 'Último conteo: ' + it.conteo : 'Todavía no se contó.';
+    var hoy = hoyDe(it.n); $('it-hoy').innerHTML = '';
+    if (hoy) { var hs = document.createElement('span'); hs.className = 'hoy'; hs.textContent = hoy + ' (se suma esta noche)'; $('it-hoy').appendChild(hs); }
+    $('dif-abrir').className = ''; $('dif-form').className = 'oculto'; msg('dif-msg', '');
+    $('dif-cant').value = ''; $('dif-nota').value = '';
+    mostrar('v-item');
+  }
+  function unidadesDif(u) {
+    if (u === 'g') return [['kg', 1000], ['g', 1]];
+    if (u === 'ml') return [['L', 1000], ['ml', 1]];
+    return [[u === 'porción' ? 'porc.' : (u || 'un'), 1]];
+  }
+  $('b-dif').onclick = function () {
+    var us = unidadesDif(stock.item.unidad), cont = $('dif-unidad');
+    cont.innerHTML = ''; stock.unidad = us[0];
+    for (var i = 0; i < us.length; i++) {
+      (function (u, primero) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = u[0]; b.className = primero ? 'on' : '';
+        b.onclick = function () { stock.unidad = u; var bs = cont.querySelectorAll('button'); for (var q = 0; q < bs.length; q++) bs[q].className = bs[q] === b ? 'on' : ''; };
+        cont.appendChild(b);
+      })(us[i], i === 0);
+    }
+    stock.uid = 'd' + new Date().getTime() + '_' + Math.floor(Math.random() * 1e6);
+    $('dif-abrir').className = 'oculto'; $('dif-form').className = '';
+  };
+  function enviarDiferencia(hay) {
+    if (stock.enviando) return;
+    var it = stock.item;
+    stock.enviando = true; $('b-dif-ok').disabled = true; $('b-dif-nohay').disabled = true;
+    msg('dif-msg', 'Avisando…', 'info');
+    function soltar() { stock.enviando = false; $('b-dif-ok').disabled = false; $('b-dif-nohay').disabled = false; }
+    servidor(function () {
+      soltar(); $('dif-form').className = 'oculto';
+      msg('dif-msg', 'Gracias, quedó anotado. Lo revisamos con el próximo conteo; el número no cambia hasta entonces.', 'info');
+    }, function (t) {
+      soltar(); msg('dif-msg', 'No se pudo avisar: ' + t + ' Probá de nuevo.');
+    }).avisarDiferencia(estado.pin, { uid: stock.uid, item: it.n, planilla: it.planilla, unidad: it.unidad,
+      mostraba: it.stock === null ? '' : it.stock, hay: hay, nota: $('dif-nota').value });
+  }
+  $('b-dif-nohay').onclick = function () { enviarDiferencia(0); };
+  $('b-dif-ok').onclick = function () {
+    var t = $('dif-cant').value.replace(/\s/g, '').replace(',', '.');
+    if (!/^\d+(\.\d+)?$/.test(t)) { msg('dif-msg', 'Escribí solo el número, por ejemplo 2,5. Si no queda nada, tocá "No hay nada".'); return; }
+    enviarDiferencia(Math.round(parseFloat(t) * stock.unidad[1] * 100) / 100);
+  };
+  $('b-item-volver').onclick = function () { mostrar('v-stock'); };
 
   /* ---------- Arranque ---------- */
   window.__surge = { estado: estado, agregarAclaracion: agregarAclaracion, leerAclaraciones: leerAclaraciones };
