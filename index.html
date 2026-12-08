@@ -55,6 +55,8 @@
   .msg { margin: 12px 0; padding: 12px 14px; border-radius: 12px; font-size: 17px; display: none; }
   .msg.error { display: block; background: #fbe3dc; color: #8f2a10; }
   .msg.info { display: block; background: #e8e1d8; color: #2b2420; }
+  .msg.alerta { display: block; background: #fbecc8; color: #6e4300; border: 2px solid #e2b64a; }
+  .msg.alerta b { display: block; margin-bottom: 4px; }
 
   #foto { width: 100%; max-height: 46vh; object-fit: contain; background: #2b2420; border-radius: 14px; display: block; }
 
@@ -78,7 +80,7 @@
   /* Ver stock */
   #b-stock { display: block; width: 100%; text-align: left; background: #fff; color: #2b2420; border: 2px solid #cfc5ba; border-radius: 16px; padding: 14px 16px; }
   #b-stock .tit { display: flex; justify-content: space-between; align-items: center; font-size: 21px; font-weight: 700; }
-  #b-stock .falta { font-size: 15px; color: #6b6058; margin-top: 8px; }
+  #b-stock .falta { display: block; font-size: 15px; color: #6b6058; margin-top: 8px; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .chip { border-radius: 10px; padding: 4px 10px; font-size: 15px; font-weight: 700; white-space: nowrap; }
   .e-rojo { background: #fbe3dc; color: #8f2a10; }
@@ -126,6 +128,7 @@
     <span class="tit"><span>📊 Ver stock</span><span aria-hidden="true">›</span></span>
     <span id="stock-chips" class="chips"><span class="suave">Cargando el stock…</span></span>
     <span id="stock-falta" class="falta oculto"></span>
+    <span id="stock-viejo" class="falta oculto" style="color:#6e4300;font-weight:600"></span>
   </button>
   <p><button id="b-remito" class="btn grande">📷 Cargar remito</button></p>
   <p class="suave centro">Sacale una foto al remito o la factura apenas llega el pedido.</p>
@@ -256,6 +259,7 @@
     <div class="cuadro e-revisar"><b id="n-revisar">0</b><span>Revisar</span></div>
   </div>
   <p><button id="b-solo" class="btn sec">Ver solo lo que falta</button></p>
+  <div id="stock-atraso" class="msg"></div>
   <div id="stock-msg" class="msg"></div>
   <div id="stock-lista"></div>
   <p class="suave centro">Es un cálculo aproximado. Lo cargado hoy en la app se marca en azul y se suma esta noche.</p>
@@ -1155,6 +1159,9 @@
     var f = $('stock-falta');
     f.className = faltan.length ? 'falta' : 'falta oculto';
     f.textContent = faltan.length ? 'Faltan: ' + faltan.slice(0, 4).join(', ') + (faltan.length > 4 ? ' y ' + (faltan.length - 4) + ' más' : '') : '';
+    var viejo = (stock.datos.atraso && stock.datos.atraso.length) ? true : false;
+    $('stock-viejo').className = viejo ? 'falta' : 'falta oculto';
+    $('stock-viejo').textContent = viejo ? '⚠ El stock no está actualizado' : '';
   }
   function pintarStock() {
     if (!stock.datos) return;
@@ -1164,6 +1171,12 @@
     $('b-solo').textContent = stock.solo ? 'Ver todo el stock' : 'Ver solo lo que falta';
     $('b-solo').className = 'btn ' + (stock.solo ? 'oscuro' : 'sec');
     msg('stock-msg', (d.avisos && d.avisos.length) ? d.avisos.join(' ') : '', 'info');
+    var at = $('stock-atraso'); at.innerHTML = '';
+    if (d.atraso && d.atraso.length) {
+      at.className = 'msg alerta';
+      var tb = document.createElement('b'); tb.textContent = '⚠ El stock no está actualizado'; at.appendChild(tb);
+      var tx = document.createElement('span'); tx.textContent = d.atraso.join(' ') + ' Los números pueden estar viejos: avisale a Matías.'; at.appendChild(tx);
+    } else at.className = 'msg';
 
     var sectores = [], porSector = {};
     for (var i = 0; i < d.items.length; i++) {
