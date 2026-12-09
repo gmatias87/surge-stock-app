@@ -139,7 +139,7 @@
   <p><button id="b-casa" class="btn grande casa">🧑‍🍳 Hecho en casa</button></p>
   <p class="suave centro">Tandas que se hacen en la cocina: frostings, toffee, almíbar, praliné, coulis.</p>
   <p><button id="b-compra" class="btn grande sec">🛒 Compra rápida</button></p>
-  <p class="suave centro">Fruta o verdura que se salió a comprar cerca, sin remito.</p>
+  <p class="suave centro">Lo que se salió a comprar cerca, sin remito (verdura, leche, lo que sea).</p>
   <div id="inicio-msg" class="msg"></div>
   <h2>Cargado hoy</h2>
   <div id="cargas"></div>
@@ -655,6 +655,7 @@
   // Unidades que se pueden elegir: [texto del botón, unidad que se manda, factor]
   function unidadesDe(p) {
     if (!p) return [];
+    if (p.planilla === 'Leches') return [['cartones de 1 L', 'un', 1]];
     if (p.unidad === 'g') {
       var u = [['g', 'g', 1], ['kg', 'g', 1000]];
       if (p.gPieza > 0) u.push(['unidades', 'un', 1]);
@@ -675,12 +676,13 @@
 
     var sel = document.createElement('select'); sel.className = 'producto';
     sel.appendChild(opcion('', '¿Qué producto?'));
-    var grupos = [['Verdulería', []], ['Por unidad', []], ['Por peso o volumen', []]];
+    var grupos = [['Verdulería', []], ['Leches (cartón de 1 L)', []], ['Por unidad', []], ['Por peso o volumen', []]];
     for (var i = 0; i < estado.productos.length; i++) {
       var p = estado.productos[i];
       if (soloVA) { if (!p.va) continue; }
-      else if (sinMotivo && p.planilla !== 'Verdulería') continue;   // compra rápida: por ahora solo verdulería
-      var g = p.planilla === 'Verdulería' ? 0 : ((p.unidad === 'un' || p.unidad === 'porción') ? 1 : 2);
+      else if (sinMotivo) { if (p.casa) continue; }               // compra rápida: todo menos lo que se hace en el local
+      else if (p.planilla === 'Leches') continue;                   // las leches solo aparecen en compra rápida
+      var g = p.planilla === 'Verdulería' ? 0 : (p.planilla === 'Leches' ? 1 : ((p.unidad === 'un' || p.unidad === 'porción') ? 2 : 3));
       grupos[g][1].push(p);
     }
     for (var j = 0; j < grupos.length; j++) {
