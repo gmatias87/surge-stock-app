@@ -108,6 +108,34 @@
   #dif-form .fila { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
   #dif-form .fila input { flex: 1 1 auto; min-width: 0; font-size: 22px; }
   #dif-nota { margin: 8px 0; }
+  /* Detalle de cargas (11/12/2026) */
+  .dias { display: flex; gap: 8px; align-items: center; margin: 4px 0 10px; flex-wrap: wrap; }
+  .dias button { background: #fff; color: #2b2420; border: 2px solid #cfc5ba; border-radius: 10px; padding: 8px 14px; font-size: 16px; font-weight: 600; }
+  .dias button.on { background: #2b2420; color: #fff; border-color: #2b2420; }
+  .dias input { width: auto; flex: 1 1 140px; padding: 8px 10px; font-size: 16px; }
+  .carga.toca { cursor: pointer; position: relative; padding-right: 34px; }
+  .carga.toca::after { content: '›'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 28px; color: #b9ada2; }
+  .estado-c { display: inline-block; font-size: 13px; font-weight: 700; border-radius: 8px; padding: 1px 7px; margin-left: 6px; vertical-align: middle; }
+  #hoja-fondo { position: fixed; inset: 0; background: rgba(20,14,10,.55); z-index: 50; display: none; }
+  #hoja-fondo.abierta { display: block; }
+  #hoja { position: fixed; left: 0; right: 0; bottom: 0; max-height: 88vh; overflow-y: auto; background: #f4f0ea; border-radius: 20px 20px 0 0; z-index: 51; padding: 8px 16px 24px; transform: translateY(105%); transition: transform .22s ease-out; max-width: 640px; margin: 0 auto; }
+  #hoja.abierta { transform: translateY(0); }
+  #hoja .asa { width: 44px; height: 5px; border-radius: 3px; background: #cfc5ba; margin: 4px auto 10px; }
+  #hoja h3 { margin: 4px 0 2px; font-size: 21px; }
+  #hoja .bloque { background: #fff; border-radius: 14px; padding: 12px 14px; margin-top: 10px; font-size: 16px; }
+  #hoja .bloque h4 { margin: 0 0 6px; font-size: 16px; color: #6b6058; font-weight: 700; }
+  #hoja .ren { border-top: 1px solid #ece5dc; padding: 8px 0; }
+  #hoja .ren:first-of-type { border-top: 0; }
+  #hoja .ren .a { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+  #hoja .ren .b { color: #6b6058; font-size: 14px; margin-top: 2px; }
+  #hoja .ren.no { color: #8f2a10; }
+  #hoja .total { display: flex; justify-content: space-between; font-weight: 700; font-size: 18px; margin-top: 8px; }
+  #visor { position: fixed; inset: 0; background: #000; z-index: 60; display: none; overflow: auto; -webkit-overflow-scrolling: touch; }
+  #visor.abierto { display: block; }
+  #visor img { display: block; width: 100%; height: auto; }
+  #visor.zoom img { width: 250%; max-width: none; }
+  #visor-cerrar { position: fixed; top: 12px; right: 12px; z-index: 61; background: rgba(255,255,255,.9); color: #2b2420; border-radius: 22px; padding: 8px 16px; font-weight: 700; font-size: 17px; }
+  #visor-ayuda { position: fixed; bottom: 14px; left: 0; right: 0; text-align: center; color: #fff; font-size: 14px; opacity: .8; z-index: 61; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -141,8 +169,14 @@
   <p><button id="b-compra" class="btn grande sec">🛒 Compra rápida</button></p>
   <p class="suave centro">Lo que se salió a comprar cerca, sin remito (verdura, leche, lo que sea).</p>
   <div id="inicio-msg" class="msg"></div>
-  <h2>Cargado hoy</h2>
+  <h2 id="cargas-titulo">Cargado hoy</h2>
+  <div class="dias">
+    <button id="dia-hoy" class="on">Hoy</button>
+    <button id="dia-ayer">Ayer</button>
+    <input id="dia-otro" type="date" aria-label="Otro día">
+  </div>
   <div id="cargas"></div>
+  <p class="suave centro" style="font-size:14px">Tocá una carga para ver el detalle y la foto.</p>
 </div>
 
 <!-- Elegir proveedor del remito -->
@@ -297,12 +331,22 @@
 
 <input id="camara" type="file" accept="image/*" capture="environment" class="oculto">
 
+<!-- Detalle de una carga -->
+<div id="hoja-fondo"></div>
+<div id="hoja" role="dialog" aria-modal="true">
+  <div class="asa"></div>
+  <div id="hoja-cuerpo"></div>
+  <p><button id="hoja-foto" class="btn sec oculto">📷 Ver foto</button></p>
+  <p><button id="hoja-cerrar" class="btn oscuro">Cerrar</button></p>
+</div>
+<div id="visor"><button id="visor-cerrar">✕ Cerrar</button><img id="visor-img" alt="Foto"><div id="visor-ayuda">Tocá la foto para acercar o alejar</div></div>
+
 <script>
 /* Reemplazo de google.script.run para cuando la pantalla vive en GitHub Pages:
    llama al Apps Script por POST (sin cookies, así no le afectan las cuentas de Google del celular). */
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbzkwvpY3i4M0tNuI0MKOp3M6XHKh1kEuW3S6skouOnQwf_yeaylRROAGgF8H8vwVKJb_A/exec';
-  var FUNCIONES = ['iniciar', 'cargasDeHoy', 'subirRemito', 'reportarMerma', 'registrarCompra', 'registrarVillaAllende', 'verStock', 'avisarDiferencia', 'registrarHechoEnCasa'];
+  var FUNCIONES = ['iniciar', 'cargasDeHoy', 'subirRemito', 'reportarMerma', 'registrarCompra', 'registrarVillaAllende', 'verStock', 'avisarDiferencia', 'registrarHechoEnCasa', 'cargasDelDia', 'detalleCarga', 'fotoCarga'];
   function llamar(fn, args, ok, mal) {
     fetch(API, { method: 'POST', credentials: 'omit', redirect: 'follow',
                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -396,23 +440,187 @@
   /* ---------- Inicio ---------- */
   function pintarCargas(lista) {
     estado.cargas = lista || [];
+    if (!estado.diaVista) pintarLista(estado.cargas, 'Todavía no se cargó nada hoy.');
+  }
+  function pintarLista(lista, vacio) {
     var cont = $('cargas');
     cont.innerHTML = '';
     if (!lista.length) {
-      var p = document.createElement('p'); p.className = 'suave'; p.textContent = 'Todavía no se cargó nada hoy.';
+      var p = document.createElement('p'); p.className = 'suave'; p.textContent = vacio;
       cont.appendChild(p); return;
     }
-    for (var i = 0; i < lista.length; i++) {
-      var c = lista[i];
-      var d = document.createElement('div'); d.className = 'carga';
+    for (var i = 0; i < lista.length; i++) (function (c) {
+      var d = document.createElement('div'); d.className = 'carga toca';
       var b = document.createElement('b'); b.textContent = c.hora + ' · ' + (c.tipo === 'Merma' || c.tipo === 'Compra' ? c.tipo : (c.tipo === 'Villa Allende' ? 'Llegó de Villa Allende' : (c.tipo === 'Hecho en casa' ? 'Hecho en casa' : 'Remito · ' + nombreProveedor(c))));
       d.appendChild(b);
+      if (c.tipo === 'Remito') {
+        var e = document.createElement('span');
+        e.className = 'estado-c ' + (c.procesado ? 'e-ok' : 'e-revisar');
+        e.textContent = c.procesado ? 'Procesado' : 'Pendiente';
+        d.appendChild(e);
+      }
       var det = document.createElement('div'); det.className = 'suave';
       det.textContent = c.tipo === 'Merma' ? resumenMermas(c.mermas) : (c.tipo === 'Hecho en casa' ? resumenTandas(c.compras) : (c.tipo === 'Compra' || c.tipo === 'Villa Allende') ? resumenCompras(c.compras) : ((c.aclaraciones && c.aclaraciones.length) ? resumenAclaraciones(c.aclaraciones) : 'Foto subida'));
       d.appendChild(det);
+      d.onclick = function () { abrirDetalle(c); };
       cont.appendChild(d);
+    })(lista[i]);
+  }
+
+  /* ---------- Cargas de otros días y detalle ---------- */
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function diaTexto(f) { var p = f.split('-'); return p[2] + '/' + p[1]; }
+  function marcarDia(id) { ['dia-hoy', 'dia-ayer'].forEach(function (x) { $(x).className = (x === id ? 'on' : ''); }); }
+  function verDia(fecha) {
+    var hoy = ymd(new Date());
+    if (!fecha || fecha === hoy) {
+      estado.diaVista = ''; marcarDia('dia-hoy'); $('dia-otro').value = '';
+      $('cargas-titulo').textContent = 'Cargado hoy';
+      pintarLista(estado.cargas || [], 'Todavía no se cargó nada hoy.');
+      return;
+    }
+    estado.diaVista = fecha;
+    var ayer = new Date(); ayer.setDate(ayer.getDate() - 1);
+    marcarDia(fecha === ymd(ayer) ? 'dia-ayer' : '');
+    $('cargas-titulo').textContent = 'Cargado el ' + diaTexto(fecha);
+    $('cargas').innerHTML = '<p class="suave">Buscando…</p>';
+    servidor(function (r) {
+      if (estado.diaVista !== fecha) return;
+      pintarLista((r && r.cargas) || [], 'No hay cargas ese día.');
+    }, function (t) {
+      $('cargas').innerHTML = '';
+      var p = document.createElement('p'); p.className = 'msg error'; p.textContent = t; $('cargas').appendChild(p);
+    }).cargasDelDia(estado.pin, fecha);
+  }
+  (function () {
+    var min = new Date(); min.setDate(min.getDate() - 7);
+    $('dia-otro').min = ymd(min); $('dia-otro').max = ymd(new Date());
+    $('dia-hoy').onclick = function () { verDia(''); };
+    $('dia-ayer').onclick = function () { var a = new Date(); a.setDate(a.getDate() - 1); verDia(ymd(a)); };
+    $('dia-otro').onchange = function () { if (this.value) verDia(this.value); };
+  })();
+
+  function el(tag, clase, texto) { var e = document.createElement(tag); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e; }
+  function abrirHoja() { $('hoja-fondo').className = 'abierta'; setTimeout(function () { $('hoja').className = 'abierta'; }, 10); }
+  function cerrarHoja() { $('hoja').className = ''; setTimeout(function () { $('hoja-fondo').className = ''; }, 220); }
+  $('hoja-fondo').onclick = cerrarHoja;
+  $('hoja-cerrar').onclick = cerrarHoja;
+  (function () {
+    var y0 = null;
+    $('hoja').addEventListener('touchstart', function (e) { y0 = ($('hoja').scrollTop <= 0) ? e.touches[0].clientY : null; }, { passive: true });
+    $('hoja').addEventListener('touchend', function (e) { if (y0 !== null && e.changedTouches[0].clientY - y0 > 90) cerrarHoja(); y0 = null; }, { passive: true });
+  })();
+
+  function abrirDetalle(c) {
+    var cuerpo = $('hoja-cuerpo');
+    cuerpo.innerHTML = '';
+    cuerpo.appendChild(el('h3', '', c.tipo === 'Remito' ? 'Remito · ' + nombreProveedor(c) : (c.tipo === 'Villa Allende' ? 'Llegó de Villa Allende' : c.tipo)));
+    cuerpo.appendChild(el('p', 'suave', 'Cargando el detalle…'));
+    $('hoja-foto').className = 'btn sec oculto';
+    abrirHoja();
+    servidor(function (r) { pintarDetalle(c, r); }, function (t) {
+      cuerpo.lastChild.className = 'msg error'; cuerpo.lastChild.textContent = t;
+    }).detalleCarga(estado.pin, c.archivo);
+  }
+
+  function pintarDetalle(c, r) {
+    var cuerpo = $('hoja-cuerpo');
+    cuerpo.innerHTML = '';
+    var titulo = r.tipo && /^Remito/.test(r.tipo) ? 'Remito · ' + nombreProveedor({ proveedor: r.proveedor }) : (r.tipo === 'Villa Allende' ? 'Llegó de Villa Allende' : r.tipo);
+    cuerpo.appendChild(el('h3', '', titulo));
+    var sub = r.fecha + ' ' + r.hora;
+    if (r.lugar) sub += ' · ' + r.lugar;
+    cuerpo.appendChild(el('div', 'suave', sub));
+    if (/^Remito/.test(r.tipo)) {
+      var est = el('span', 'estado-c ' + (r.procesado ? 'e-ok' : 'e-revisar'), r.procesado ? 'Procesado' : 'Pendiente de procesar');
+      est.style.marginLeft = '0'; est.style.marginTop = '6px';
+      cuerpo.appendChild(est);
+    }
+
+    if (r.remito) {
+      var b = el('div', 'bloque');
+      b.appendChild(el('h4', '', r.remito.titulo + (r.remito.fecha ? ' · ' + r.remito.fecha : '')));
+      (r.remito.renglones || []).forEach(function (x) {
+        var no = /no entregado/i.test(x.estado || '');
+        var ren = el('div', 'ren' + (no ? ' no' : ''));
+        var a = el('div', 'a');
+        a.appendChild(el('span', '', x.producto));
+        a.appendChild(el('span', '', no ? 'No vino' : (x.recibido || '')));
+        ren.appendChild(a);
+        var partes = [];
+        if (x.pedido && x.pedido !== x.recibido) partes.push('Pedido: ' + x.pedido);
+        if (x.gramos && !no) partes.push(x.gramos);
+        if (x.precio) partes.push('Precio ' + x.precio);
+        if (x.importe && x.importe !== '-') partes.push('Importe ' + x.importe);
+        if (partes.length) ren.appendChild(el('div', 'b', partes.join(' · ')));
+        if (x.obs) ren.appendChild(el('div', 'b', x.obs));
+        b.appendChild(ren);
+      });
+      if (r.remito.total) {
+        var t = el('div', 'total'); t.appendChild(el('span', '', 'Total')); t.appendChild(el('span', '', r.remito.total)); b.appendChild(t);
+      }
+      if (r.remito.estado && !/^ok$/i.test(r.remito.estado)) b.appendChild(el('div', 'msg alerta', 'Estado: ' + r.remito.estado));
+      if (r.remito.obs) b.appendChild(el('div', 'b suave', r.remito.obs));
+      cuerpo.appendChild(b);
+    }
+
+    if (r.aclaraciones && r.aclaraciones.length) {
+      var ba = el('div', 'bloque');
+      ba.appendChild(el('h4', '', 'Pesos reales (balanza)'));
+      r.aclaraciones.forEach(function (x) {
+        var ren = el('div', 'ren'); var a = el('div', 'a');
+        a.appendChild(el('span', '', x.insumo)); a.appendChild(el('span', '', miles(x.gramos) + ' g'));
+        ren.appendChild(a); ba.appendChild(ren);
+      });
+      cuerpo.appendChild(ba);
+    }
+
+    if (r.items && r.items.length) {
+      var bi = el('div', 'bloque');
+      bi.appendChild(el('h4', '', r.tipo === 'Merma' ? 'Qué se tiró' : (r.tipo === 'Compra' ? 'Qué se compró' : (r.tipo === 'Hecho en casa' ? 'Qué se hizo' : 'Qué llegó'))));
+      r.items.forEach(function (x) {
+        var ren = el('div', 'ren'); var a = el('div', 'a');
+        a.appendChild(el('span', '', x.producto));
+        a.appendChild(el('span', '', (x.unidad === 'g' ? miles(x.cantidad) : String(x.cantidad).replace('.', ',')) + ' ' + x.unidad));
+        ren.appendChild(a);
+        var partes = [];
+        if (x.motivo) partes.push(x.motivo);
+        if (x.nota && r.tipo !== 'Compra') partes.push(x.nota);
+        if (partes.length) ren.appendChild(el('div', 'b', partes.join(' · ')));
+        bi.appendChild(ren);
+      });
+      if (r.importe) {
+        var ti = el('div', 'total'); ti.appendChild(el('span', '', 'Pagado')); ti.appendChild(el('span', '', typeof r.importe === 'number' ? '$ ' + miles(r.importe) : r.importe)); bi.appendChild(ti);
+      }
+      cuerpo.appendChild(bi);
+    }
+
+    if (r.nota && r.tipo !== 'Merma') {
+      var bn = el('div', 'bloque'); bn.appendChild(el('h4', '', 'Nota')); bn.appendChild(el('div', '', r.nota)); cuerpo.appendChild(bn);
+    }
+    if (r.procesado && !/^S[ií]( |$)/.test(r.procesado) && /^Remito/.test(r.tipo)) cuerpo.appendChild(el('div', 'msg info', r.procesado));
+    (r.avisos || []).forEach(function (a) { cuerpo.appendChild(el('div', 'msg info', a)); });
+
+    if (r.tieneFoto) {
+      $('hoja-foto').className = 'btn sec';
+      $('hoja-foto').onclick = function () { verFoto(r.archivo); };
     }
   }
+
+  function verFoto(archivo) {
+    var bt = $('hoja-foto'); bt.disabled = true; bt.textContent = 'Cargando la foto…';
+    servidor(function (f) {
+      bt.disabled = false; bt.textContent = '📷 Ver foto';
+      $('visor-img').src = 'data:' + f.mime + ';base64,' + f.datos;
+      $('visor').className = 'abierto';
+    }, function (t) {
+      bt.disabled = false; bt.textContent = '📷 Ver foto';
+      $('hoja-cuerpo').appendChild(el('div', 'msg error', t));
+    }).fotoCarga(estado.pin, archivo);
+  }
+  $('visor-img').onclick = function () { $('visor').className = $('visor').className === 'abierto' ? 'abierto zoom' : 'abierto'; };
+  $('visor-cerrar').onclick = function () { $('visor').className = ''; $('visor-img').src = ''; };
+
   function resumenAclaraciones(a) {
     if (!a || !a.length) return 'Sin pesos aclarados';
     var partes = [];
