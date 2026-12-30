@@ -451,16 +451,16 @@
     }
     for (var i = 0; i < lista.length; i++) (function (c) {
       var d = document.createElement('div'); d.className = 'carga toca';
-      var b = document.createElement('b'); b.textContent = c.hora + ' · ' + (c.tipo === 'Merma' || c.tipo === 'Compra' ? c.tipo : (c.tipo === 'Villa Allende' ? 'Llegó de Villa Allende' : (c.tipo === 'Hecho en casa' ? 'Hecho en casa' : 'Remito · ' + nombreProveedor(c))));
+      var b = document.createElement('b'); b.textContent = c.hora + ' · ' + (c.tipo === 'Merma' || c.tipo === 'Compra' ? c.tipo : (c.tipo === 'Villa Allende' ? 'Llegó de Villa Allende' : (c.tipo === 'Hecho en casa' ? 'Hecho en casa' : (c.tipo === 'Diferencia' ? 'Conteo informado' : 'Remito · ' + nombreProveedor(c)))));
       d.appendChild(b);
-      if (c.tipo === 'Remito') {
+      if (c.tipo === 'Remito' || c.tipo === 'Diferencia') {
         var e = document.createElement('span');
         e.className = 'estado-c ' + (c.procesado ? 'e-ok' : 'e-revisar');
         e.textContent = c.procesado ? 'Procesado' : 'Pendiente';
         d.appendChild(e);
       }
       var det = document.createElement('div'); det.className = 'suave';
-      det.textContent = c.tipo === 'Merma' ? resumenMermas(c.mermas) : (c.tipo === 'Hecho en casa' ? resumenTandas(c.compras) : (c.tipo === 'Compra' || c.tipo === 'Villa Allende') ? resumenCompras(c.compras) : ((c.aclaraciones && c.aclaraciones.length) ? resumenAclaraciones(c.aclaraciones) : 'Foto subida'));
+      det.textContent = c.tipo === 'Merma' ? resumenMermas(c.mermas) : (c.tipo === 'Hecho en casa' ? resumenTandas(c.compras) : (c.tipo === 'Compra' || c.tipo === 'Villa Allende' || c.tipo === 'Diferencia') ? resumenCompras(c.compras) : ((c.aclaraciones && c.aclaraciones.length) ? resumenAclaraciones(c.aclaraciones) : 'Foto subida'));
       d.appendChild(det);
       d.onclick = function () { abrirDetalle(c); };
       cont.appendChild(d);
@@ -514,7 +514,7 @@
   function abrirDetalle(c) {
     var cuerpo = $('hoja-cuerpo');
     cuerpo.innerHTML = '';
-    cuerpo.appendChild(el('h3', '', c.tipo === 'Remito' ? 'Remito · ' + nombreProveedor(c) : (c.tipo === 'Villa Allende' ? 'Llegó de Villa Allende' : c.tipo)));
+    cuerpo.appendChild(el('h3', '', c.tipo === 'Remito' ? 'Remito · ' + nombreProveedor(c) : (c.tipo === 'Villa Allende' ? 'Llegó de Villa Allende' : (c.tipo === 'Diferencia' ? 'Conteo informado' : c.tipo))));
     cuerpo.appendChild(el('p', 'suave', 'Cargando el detalle…'));
     $('hoja-foto').className = 'btn sec oculto';
     abrirHoja();
@@ -526,7 +526,7 @@
   function pintarDetalle(c, r) {
     var cuerpo = $('hoja-cuerpo');
     cuerpo.innerHTML = '';
-    var titulo = r.tipo && /^Remito/.test(r.tipo) ? 'Remito · ' + nombreProveedor({ proveedor: r.proveedor }) : (r.tipo === 'Villa Allende' ? 'Llegó de Villa Allende' : r.tipo);
+    var titulo = r.tipo && /^Remito/.test(r.tipo) ? 'Remito · ' + nombreProveedor({ proveedor: r.proveedor }) : (r.tipo === 'Villa Allende' ? 'Llegó de Villa Allende' : (r.tipo === 'Diferencia' ? 'Conteo informado' : r.tipo));
     cuerpo.appendChild(el('h3', '', titulo));
     var sub = r.fecha + ' ' + r.hora;
     if (r.lugar) sub += ' · ' + r.lugar;
@@ -577,7 +577,7 @@
 
     if (r.items && r.items.length) {
       var bi = el('div', 'bloque');
-      bi.appendChild(el('h4', '', r.tipo === 'Merma' ? 'Qué se tiró' : (r.tipo === 'Compra' ? 'Qué se compró' : (r.tipo === 'Hecho en casa' ? 'Qué se hizo' : 'Qué llegó'))));
+      bi.appendChild(el('h4', '', r.tipo === 'Merma' ? 'Qué se tiró' : (r.tipo === 'Compra' ? 'Qué se compró' : (r.tipo === 'Hecho en casa' ? 'Qué se hizo' : (r.tipo === 'Diferencia' ? 'Qué hay' : 'Qué llegó')))));
       r.items.forEach(function (x) {
         var ren = el('div', 'ren'); var a = el('div', 'a');
         a.appendChild(el('span', '', x.producto));
@@ -1471,9 +1471,10 @@
     stock.enviando = true; $('b-dif-ok').disabled = true; $('b-dif-nohay').disabled = true;
     msg('dif-msg', 'Avisando…', 'info');
     function soltar() { stock.enviando = false; $('b-dif-ok').disabled = false; $('b-dif-nohay').disabled = false; }
-    servidor(function () {
+    servidor(function (r) {
       soltar(); $('dif-form').className = 'oculto';
-      msg('dif-msg', 'Gracias, quedó anotado. Lo revisamos con el próximo conteo; el número no cambia hasta entonces.', 'info');
+      if (r && r.cargas) pintarCargas(r.cargas);
+      msg('dif-msg', 'Gracias, quedó anotado y aparece en las cargas de hoy. Esta noche se toma como conteo de este producto; hasta entonces el número no cambia.', 'info');
     }, function (t) {
       soltar(); msg('dif-msg', 'No se pudo avisar: ' + t + ' Probá de nuevo.');
     }).avisarDiferencia(estado.pin, { uid: stock.uid, item: it.n, planilla: it.planilla, unidad: it.unidad,
